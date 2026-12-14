@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dokumentasi Kegiatan</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Konfigurasi Tailwind -->
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "sans-serif"]
+          },
+          colors: {
+            brand: {
+              50: "#f0f9ff",
+              100: "#e0f2fe",
+              200: "#bae6fd",
+              300: "#7dd3fc",
+              400: "#38bdf8",
+              500: "#0ea5e9",
+              600: "#0284c7",
+              700: "#0369a1",
+              800: "#075985",
+              900: "#0c4a6e"
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Gaya Kustom Tambahan -->
+  <style>
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    /* Scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- HEADER / NAVBAR                                                       -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Identitas Website & Status Koneksi -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="siteTitle" class="text-base sm:text-lg font-bold tracking-tight truncate">
+            Dokumentasi Kegiatan
+          </h1>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="statusText" class="truncate">Belum Terhubung</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Kanan -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Tombol Muat Ulang -->
+        <button
+          id="btnRefresh"
+          type="button"
+          title="Muat Ulang Data"
+          class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <!-- Tombol Tema Gelap/Terang -->
+        <button
+          id="btnTheme"
+          type="button"
+          title="Ganti Tema"
+          class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+        >
+          <svg id="iconSun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="iconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
+        <!-- Tombol Login / Pengaturan Admin -->
+        <button
+          id="btnAdminAction"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span id="adminBtnLabel">Login Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- KONTEN UTAMA                                                          -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAMPILAN 1: DAFTAR FOLDER KEGIATAN (ALBUM)                          -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="albumsView" class="space-y-6 animate-fade-in">
+      <!-- Bar Judul, Pencarian & Urutan -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight">Folder Kegiatan</h2>
+          <span id="albumCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">
+            0 Kegiatan
+          </span>
+          <span id="statsSummaryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            0 Foto &bull; 0 Video
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <!-- Input Cari Kegiatan -->
+          <div class="relative flex-1 sm:w-60">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            <input
+              id="searchAlbumInput"
+              type="text"
+              placeholder="Cari judul kegiatan..."
+              class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+            />
+          </div>
+
+          <!-- Filter Tahun -->
+          <select
+            id="yearFilterSelect"
+            aria-label="Filter Tahun Kegiatan"
+            class="px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+          >
+            <option value="all">Semua Tahun</option>
+          </select>
+
+          <!-- Urutkan -->
+          <select
+            id="sortAlbumSelect"
+            aria-label="Urutkan Kegiatan"
+            class="px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+          >
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="name_asc">Nama Kegiatan (A - Z)</option>
+            <option value="most_items">Media Terbanyak</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Indikator Memuat Data -->
+      <div id="loadingState" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse">
+          <div class="aspect-[16/10] bg-slate-200 dark:bg-slate-800"></div>
+          <div class="p-4 space-y-2.5">
+            <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
+            <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2"></div>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse">
+          <div class="aspect-[16/10] bg-slate-200 dark:bg-slate-800"></div>
+          <div class="p-4 space-y-2.5">
+            <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-2/3"></div>
+            <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/3"></div>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse hidden lg:block">
+          <div class="aspect-[16/10] bg-slate-200 dark:bg-slate-800"></div>
+          <div class="p-4 space-y-2.5">
+            <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-4/5"></div>
+            <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-2/5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- State Kosong Kegiatan -->
+      <div id="emptyAlbumsState" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
+        <p class="text-base font-semibold text-slate-700 dark:text-slate-200">Folder kegiatan tidak ditemukan</p>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Coba ubah kata kunci pencarian atau hubungkan folder utama Google Drive melalui menu Login Admin.</p>
+      </div>
+
+      <!-- Grid Kartu Folder Kegiatan -->
+      <div id="albumsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAMPILAN 2: DETAIL ISI FOTO & VIDEO DALAM KEGIATAN                  -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="detailView" class="hidden space-y-6 animate-fade-in">
+      <!-- Navigasi Kembali, Share Link & Info Kegiatan -->
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button
+            id="btnBackToAlbums"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Kembali ke Daftar Kegiatan</span>
+          </button>
+
+          <button
+            id="btnShareAlbum"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-brand-600 dark:text-brand-400 transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>Salin Link Kegiatan</span>
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <h2 id="detailTitle" class="text-lg sm:text-2xl font-bold tracking-tight">Judul Kegiatan</h2>
+            <p id="detailSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">0 Foto &amp; 0 Video</p>
+          </div>
+          <div id="detailDate" class="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl self-start sm:self-center">
+            Diperbarui: -
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Sub-Folder Kegiatan (Muncul Otomatis Jika Ada Sub-Folder) -->
+      <div id="subFolderBar" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+      <!-- Filter Tipe Media & Pencarian File -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Tab Filter -->
+        <div id="filterTabs" class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/80 self-start">
+          <button
+            type="button"
+            data-filter="all"
+            class="filter-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all"
+          >
+            Semua
+          </button>
+          <button
+            type="button"
+            data-filter="photo"
+            class="filter-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all"
+          >
+            Foto
+          </button>
+          <button
+            type="button"
+            data-filter="video"
+            class="filter-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all"
+          >
+            Video
+          </button>
+        </div>
+
+        <!-- Cari Nama File -->
+        <div class="relative sm:w-64">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="searchMediaInput"
+            type="text"
+            placeholder="Cari nama foto / video..."
+            class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+          />
+        </div>
+      </div>
+
+      <!-- State Kosong Media -->
+      <div id="emptyMediaState" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center space-y-1.5">
+        <p class="text-base font-semibold text-slate-700 dark:text-slate-200">Tidak ada foto atau video yang cocok</p>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Coba pilih filter Semua atau ubah kata kunci pencarian.</p>
+      </div>
+
+      <!-- Grid Foto & Video -->
+      <div id="mediaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 sm:gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+    Galeri Dokumentasi Kegiatan &bull; Terintegrasi Otomatis dengan Google Drive
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LIGHTBOX PREVIEW LAYAR PENUH (FOTO & VIDEO)                           -->
+  <!-- ===================================================================== -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex flex-col select-none">
+    <!-- Top Bar Lightbox (Tanpa Link Buka di Drive) -->
+    <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/10 text-white">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="lightboxCounter" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-semibold shrink-0">
+          1 / 1
+        </span>
+        <span id="lightboxTypeBadge" class="px-2 py-0.5 rounded-md bg-brand-600/80 text-[11px] font-semibold uppercase shrink-0">
+          Foto
+        </span>
+        <h3 id="lightboxTitle" class="text-xs sm:text-sm font-medium truncate text-slate-200">
+          Nama File
+        </h3>
+      </div>
+
+      <!-- Kontrol Lightbox: Zoom, Slideshow, Unduh, Tutup -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Kontrol Zoom Foto -->
+        <div id="lightboxZoomControls" class="hidden flex items-center gap-1">
+          <button
+            id="btnZoomOut"
+            type="button"
+            title="Perkecil (-)"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0zM8 11h6" />
+            </svg>
+          </button>
+          <span id="zoomLevelBadge" class="hidden sm:inline-block px-2 py-1 rounded-lg bg-white/10 text-[11px] font-mono text-slate-200">
+            100%
+          </span>
+          <button
+            id="btnZoomIn"
+            type="button"
+            title="Perbesar (+)"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0zM11 8v6m-3-3h6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Tombol Slideshow Otomatis -->
+        <button
+          id="btnSlideshow"
+          type="button"
+          title="Slideshow Otomatis"
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors"
+        >
+          <svg id="iconSlideshowPlay" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <svg id="iconSlideshowPause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+          </svg>
+          <span id="slideshowLabel" class="hidden md:inline">Slideshow</span>
+        </button>
+
+        <!-- Tombol Unduh File Langsung -->
+        <button
+          id="btnDownloadMedia"
+          type="button"
+          title="Unduh File"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-semibold text-white transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Unduh</span>
+        </button>
+
+        <!-- Tombol Tutup -->
+        <button
+          id="btnCloseLightbox"
+          type="button"
+          title="Tutup (Esc)"
+          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors shrink-0"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Area Tampil Media -->
+    <div id="lightboxStage" class="relative flex-1 flex items-center justify-center p-4 sm:p-8 overflow-hidden">
+      <!-- Tombol Sebelumnya -->
+      <button
+        id="btnPrevMedia"
+        type="button"
+        title="Sebelumnya (Panah Kiri)"
+        class="absolute left-3 sm:left-6 z-10 p-3 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <!-- Tampilan Foto (Mendukung Zoom & Geser) -->
+      <img
+        id="lightboxImage"
+        src=""
+        alt="Pratinjau Dokumentasi"
+        draggable="false"
+        class="max-h-full max-w-full object-contain rounded-xl shadow-2xl hidden transition-transform duration-150 cursor-zoom-in"
+      />
+
+      <!-- Tampilan Video -->
+      <div id="lightboxVideoWrap" class="hidden w-full max-w-4xl aspect-video rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/10">
+        <iframe
+          id="lightboxVideoFrame"
+          src=""
+          class="w-full h-full hidden"
+          allow="autoplay; fullscreen"
+          allowfullscreen
+        ></iframe>
+        <video
+          id="lightboxVideoTag"
+          src=""
+          controls
+          playsinline
+          class="w-full h-full hidden"
+        ></video>
+      </div>
+
+      <!-- Tombol Berikutnya -->
+      <button
+        id="btnNextMedia"
+        type="button"
+        title="Berikutnya (Panah Kanan)"
+        class="absolute right-3 sm:right-6 z-10 p-3 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Petunjuk Navigasi -->
+    <div class="py-2.5 text-center text-[11px] text-slate-400 border-t border-white/10">
+      Klik ganda foto untuk zoom &bull; Panah <span class="text-slate-200 font-medium">&larr; &rarr;</span> atau geser layar untuk berpindah &bull; <span class="text-slate-200 font-medium">Esc</span> untuk menutup
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL LOGIN ADMIN                                                     -->
+  <!-- ===================================================================== -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-brand-100 dark:bg-brand-900/50 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h3 class="font-bold text-base">Login Admin Website</h3>
+        </div>
+        <button id="btnCloseLogin" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="loginForm" class="p-5 space-y-4">
+        <div id="loginError" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs text-rose-600 dark:text-rose-300 font-medium">
+          Username atau password admin salah.
+        </div>
+
+        <div>
+          <label for="loginUserInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            Username Admin
+          </label>
+          <input
+            id="loginUserInput"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Masukkan username (bawaan: admin)"
+            class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+          />
+        </div>
+
+        <div>
+          <label for="loginPassInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            Password Admin
+          </label>
+          <input
+            id="loginPassInput"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Masukkan password (bawaan: admin123)"
+            class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+          />
+        </div>
+
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors"
+          >
+            Masuk ke Pengaturan Admin
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PENGATURAN WEBSITE & GOOGLE DRIVE (KHUSUS ADMIN)                -->
+  <!-- ===================================================================== -->
+  <div id="setupModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto animate-fade-in">
+      <!-- Header Modal Admin -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-base sm:text-lg">Pengaturan Website &amp; Google Drive</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Kelola tampilan galeri, auto-sync, dan koneksi folder utama Google Drive.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="btnAdminLogout"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-300 text-xs font-semibold transition-colors"
+          >
+            Logout
+          </button>
+          <button id="btnCloseSetup" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body Modal Admin -->
+      <div class="p-5 space-y-5 max-h-[80vh] overflow-y-auto">
+
+        <!-- Bagian 1: Pengaturan Tampilan & Keamanan Website -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 space-y-3.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+            1. Pengaturan Umum Website
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="siteTitleInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                Judul Website Galeri
+              </label>
+              <input
+                id="siteTitleInput"
+                type="text"
+                placeholder="Contoh: Dokumentasi Kegiatan Sekolah"
+                class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+              />
+            </div>
+            <div>
+              <label for="newAdminPassInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                Password Admin Baru (Opsional)
+              </label>
+              <input
+                id="newAdminPassInput"
+                type="password"
+                placeholder="Kosongkan jika tidak diubah"
+                class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+              />
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                id="autoSyncToggle"
+                type="checkbox"
+                checked
+                class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 dark:border-slate-600"
+              />
+              <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Auto-Sync folder &amp; media baru (setiap 30 detik)
+              </span>
+            </label>
+            <button
+              id="btnSaveSiteSettings"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white font-semibold text-xs transition-colors"
+            >
+              Simpan Pengaturan Website
+            </button>
+          </div>
+        </div>
+
+        <!-- Bagian 2: Koneksi URL Web App Google Apps Script -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+            2. Hubungkan Web App Google Apps Script
+          </h4>
+          <div>
+            <label for="gasUrlInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              URL Web App Google Apps Script (berakhiran <code class="text-brand-600 dark:text-brand-400">/exec</code>)
+            </label>
+            <input
+              id="gasUrlInput"
+              type="url"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnConnectGas"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors"
+            >
+              Hubungkan &amp; Muat Folder
+            </button>
+          </div>
+        </div>
+
+        <!-- Bagian 3: Generator Script Otomatis untuk Google Drive -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+              3. Generator Kode Google Apps Script
+            </h4>
+            <button
+              id="btnCopyGasCode"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>Salin Kode Script</span>
+            </button>
+          </div>
+
+          <div>
+            <label for="driveFolderInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              Tempel Link Folder Utama Google Drive Anda (otomatis mengisi ID Folder di bawah):
+            </label>
+            <input
+              id="driveFolderInput"
+              type="text"
+              placeholder="https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz"
+              class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
+            />
+            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              ID Folder Terdeteksi: <span id="detectedFolderId" class="font-mono font-semibold text-brand-600 dark:text-brand-400">MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA</span>
+            </p>
+          </div>
+
+          <!-- Pratinjau Kode Apps Script -->
+          <pre id="gasCodePreview" class="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto max-h-48 leading-relaxed"></pre>
+
+          <!-- Langkah Singkat Deployment -->
+          <ol class="text-xs text-slate-600 dark:text-slate-400 space-y-1 list-decimal list-inside bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+            <li>Buka <strong>script.google.com</strong> lalu buat <strong>New Project</strong>.</li>
+            <li>Hapus kode bawaan, tempel kode di atas, lalu klik <strong>Save</strong>.</li>
+            <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong>.</li>
+            <li>Atur <em>Execute as</em>: <strong>Me</strong>, dan <em>Who has access</em>: <strong>Anyone</strong>, lalu klik <strong>Deploy</strong>.</li>
+            <li>Salin <strong>Web App URL</strong> dan tempel pada kolom di Bagian 2 di atas.</li>
+          </ol>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFIKASI                                                      -->
+  <!-- ===================================================================== -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200"
+  >
+    <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs sm:text-sm font-medium shadow-lg border border-slate-700">
+      Notifikasi
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT UTAMA APLIKASI                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI & KONSTANTA PENYIMPANAN
+    // =========================================================================
+    // Tempel URL Web App Google Apps Script Anda di bawah ini jika ingin langsung
+    // terhubung secara permanen saat website dibuka pengunjung:
+    const DEFAULT_GAS_URL = "";
+
+    const STORAGE_KEY_URL = "galeri_drive_gas_url";
+    const STORAGE_KEY_THEME = "galeri_drive_theme";
+    const STORAGE_KEY_ADMIN_AUTH = "galeri_drive_admin_auth";
+    const STORAGE_KEY_ADMIN_PASS = "galeri_drive_admin_pass";
+    const STORAGE_KEY_SITE_TITLE = "galeri_drive_site_title";
+    const STORAGE_KEY_AUTO_SYNC = "galeri_drive_auto_sync";
+
+    const DEFAULT_ADMIN_USER = "admin";
+    const DEFAULT_ADMIN_PASS = "admin123";
+
+    // =========================================================================
+    // 2. STATE APLIKASI
+    // =========================================================================
+    const state = {
+      gasUrl: DEFAULT_GAS_URL || localStorage.getItem(STORAGE_KEY_URL) || "",
+      isConnected: false,
+      isAdmin: sessionStorage.getItem(STORAGE_KEY_ADMIN_AUTH) === "true",
+      openSetupAfterLogin: false,
+      customTitle: localStorage.getItem(STORAGE_KEY_SITE_TITLE) || "",
+      autoSync: localStorage.getItem(STORAGE_KEY_AUTO_SYNC) !== "false",
+      autoSyncTimer: null,
+      lastDataSignature: "",
+      rootName: "Dokumentasi Kegiatan",
+      albums: [],
+      activeAlbum: null,
+      activeSubFolder: "all",
+      mediaFilter: "all",
+      filteredMedia: [],
+      lightboxIndex: 0,
+      zoomScale: 1,
+      panX: 0,
+      panY: 0,
+      isPanning: false,
+      panStartX: 0,
+      panStartY: 0,
+      slideshowTimer: null,
+      touchStartX: 0
+    };
+
+    // =========================================================================
+    // 3. REFERENSI ELEMEN DOM
+    // =========================================================================
+    const els = {
+      // Header
+      siteTitle: document.getElementById("siteTitle"),
+      statusDot: document.getElementById("statusDot"),
+      statusText: document.getElementById("statusText"),
+      btnRefresh: document.getElementById("btnRefresh"),
+      btnTheme: document.getElementById("btnTheme"),
+      iconSun: document.getElementById("iconSun"),
+      iconMoon: document.getElementById("iconMoon"),
+      btnAdminAction: document.getElementById("btnAdminAction"),
+      adminBtnLabel: document.getElementById("adminBtnLabel"),
+
+      // Tampilan Daftar Kegiatan
+      albumsView: document.getElementById("albumsView"),
+      albumCountBadge: document.getElementById("albumCountBadge"),
+      statsSummaryBadge: document.getElementById("statsSummaryBadge"),
+      searchAlbumInput: document.getElementById("searchAlbumInput"),
+      yearFilterSelect: document.getElementById("yearFilterSelect"),
+      sortAlbumSelect: document.getElementById("sortAlbumSelect"),
+      loadingState: document.getElementById("loadingState"),
+      emptyAlbumsState: document.getElementById("emptyAlbumsState"),
+      albumsGrid: document.getElementById("albumsGrid"),
+
+      // Tampilan Detail Kegiatan
+      detailView: document.getElementById("detailView"),
+      btnBackToAlbums: document.getElementById("btnBackToAlbums"),
+      btnShareAlbum: document.getElementById("btnShareAlbum"),
+      detailTitle: document.getElementById("detailTitle"),
+      detailSubtitle: document.getElementById("detailSubtitle"),
+      detailDate: document.getElementById("detailDate"),
+      subFolderBar: document.getElementById("subFolderBar"),
+      filterTabs: document.getElementById("filterTabs"),
+      searchMediaInput: document.getElementById("searchMediaInput"),
+      emptyMediaState: document.getElementById("emptyMediaState"),
+      mediaGrid: document.getElementById("mediaGrid"),
+
+      // Lightbox
+      lightboxModal: document.getElementById("lightboxModal"),
+      lightboxCounter: document.getElementById("lightboxCounter"),
+      lightboxTypeBadge: document.getElementById("lightboxTypeBadge"),
+      lightboxTitle: document.getElementById("lightboxTitle"),
+      lightboxZoomControls: document.getElementById("lightboxZoomControls"),
+      btnZoomOut: document.getElementById("btnZoomOut"),
+      zoomLevelBadge: document.getElementById("zoomLevelBadge"),
+      btnZoomIn: document.getElementById("btnZoomIn"),
+      btnSlideshow: document.getElementById("btnSlideshow"),
+      iconSlideshowPlay: document.getElementById("iconSlideshowPlay"),
+      iconSlideshowPause: document.getElementById("iconSlideshowPause"),
+      slideshowLabel: document.getElementById("slideshowLabel"),
+      btnDownloadMedia: document.getElementById("btnDownloadMedia"),
+      btnCloseLightbox: document.getElementById("btnCloseLightbox"),
+      lightboxStage: document.getElementById("lightboxStage"),
+      btnPrevMedia: document.getElementById("btnPrevMedia"),
+      lightboxImage: document.getElementById("lightboxImage"),
+      lightboxVideoWrap: document.getElementById("lightboxVideoWrap"),
+      lightboxVideoFrame: document.getElementById("lightboxVideoFrame"),
+      lightboxVideoTag: document.getElementById("lightboxVideoTag"),
+      btnNextMedia: document.getElementById("btnNextMedia"),
+
+      // Login Admin
+      loginModal: document.getElementById("loginModal"),
+      btnCloseLogin: document.getElementById("btnCloseLogin"),
+      loginForm: document.getElementById("loginForm"),
+      loginError: document.getElementById("loginError"),
+      loginUserInput: document.getElementById("loginUserInput"),
+      loginPassInput: document.getElementById("loginPassInput"),
+
+      // Pengaturan Admin & Generator GAS
+      setupModal: document.getElementById("setupModal"),
+      btnAdminLogout: document.getElementById("btnAdminLogout"),
+      btnCloseSetup: document.getElementById("btnCloseSetup"),
+      siteTitleInput: document.getElementById("siteTitleInput"),
+      newAdminPassInput: document.getElementById("newAdminPassInput"),
+      autoSyncToggle: document.getElementById("autoSyncToggle"),
+      btnSaveSiteSettings: document.getElementById("btnSaveSiteSettings"),
+      gasUrlInput: document.getElementById("gasUrlInput"),
+      btnConnectGas: document.getElementById("btnConnectGas"),
+      btnCopyGasCode: document.getElementById("btnCopyGasCode"),
+      driveFolderInput: document.getElementById("driveFolderInput"),
+      detectedFolderId: document.getElementById("detectedFolderId"),
+      gasCodePreview: document.getElementById("gasCodePreview"),
+
+      // Toast
+      toast: document.getElementById("toast"),
+      toastMessage: document.getElementById("toastMessage")
+    };
+
+    // =========================================================================
+    // 4. TEMA GELAP / TERANG & UI ADMIN
+    // =========================================================================
+    function initTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const isDark = savedTheme ? savedTheme === "dark" : prefersDark;
+
+      document.documentElement.classList.toggle("dark", isDark);
+      els.iconSun.classList.toggle("hidden", !isDark);
+      els.iconMoon.classList.toggle("hidden", isDark);
+    }
+
+    function toggleTheme() {
+      const isDark = !document.documentElement.classList.contains("dark");
+      document.documentElement.classList.toggle("dark", isDark);
+      localStorage.setItem(STORAGE_KEY_THEME, isDark ? "dark" : "light");
+      els.iconSun.classList.toggle("hidden", !isDark);
+      els.iconMoon.classList.toggle("hidden", isDark);
+    }
+
+    function updateAdminUI() {
+      if (state.isAdmin) {
+        els.adminBtnLabel.textContent = "Pengaturan Admin";
+        els.btnAdminAction.className =
+          "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors";
+      } else {
+        els.adminBtnLabel.textContent = "Login Admin";
+        els.btnAdminAction.className =
+          "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors";
+      }
+    }
+
+    function openLoginModal(openSetupAfter = true) {
+      state.openSetupAfterLogin = openSetupAfter;
+      els.loginError.classList.add("hidden");
+      els.loginForm.reset();
+      els.loginModal.classList.remove("hidden");
+      els.loginUserInput.focus();
+    }
+
+    function closeLoginModal() {
+      els.loginModal.classList.add("hidden");
+    }
+
+    function openSetupModal() {
+      if (!state.isAdmin) {
+        openLoginModal(true);
+        return;
+      }
+      els.siteTitleInput.value = state.customTitle || state.rootName;
+      els.newAdminPassInput.value = "";
+      els.autoSyncToggle.checked = state.autoSync;
+      els.gasUrlInput.value = state.gasUrl;
+      updateScriptPreview();
+      els.setupModal.classList.remove("hidden");
+    }
+
+    function closeSetupModal() {
+      els.setupModal.classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 5. KONEKSI DATA GOOGLE DRIVE & AUTO-SYNC REAL-TIME
+    // =========================================================================
+    function computeDataSignature(rootName, albums) {
+      return JSON.stringify({
+        rootName,
+        albums: (albums || []).map((a) => ({
+          id: a.id,
+          name: a.name,
+          lastUpdated: a.lastUpdated,
+          items: (a.items || []).map((m) => m.id + ":" + m.name + ":" + (m.subFolder || ""))
+        }))
+      });
+    }
+
+    async function loadGalleryData() {
+      if (!state.gasUrl) {
+        state.isConnected = false;
+        state.rootName = "Dokumentasi Kegiatan";
+        state.albums = [];
+        state.lastDataSignature = "";
+        clearInterval(state.autoSyncTimer);
+        updateConnectionUI();
+        updateStatsAndYears();
+        renderAlbums();
+        return;
+      }
+
+      els.loadingState.classList.remove("hidden");
+      els.albumsGrid.classList.add("hidden");
+      els.emptyAlbumsState.classList.add("hidden");
+
+      try {
+        const response = await fetch(state.gasUrl);
+        if (!response.ok) throw new Error("Gagal mengambil data dari server.");
+
+        const data = await response.json();
+        if (data.status === "error") {
+          throw new Error(data.message || "Terjadi kesalahan pada Google Apps Script.");
+        }
+
+        state.isConnected = true;
+        state.rootName = data.rootName || "Dokumentasi Kegiatan";
+        state.albums = Array.isArray(data.albums) ? data.albums : [];
+        state.lastDataSignature = computeDataSignature(state.rootName, state.albums);
+
+        updateConnectionUI();
+        updateStatsAndYears();
+        setupAutoSync();
+        renderAlbums();
+        checkDeepLinkAlbum();
+        showToast("Berhasil memuat " + state.albums.length + " folder kegiatan dari Google Drive.");
+      } catch (err) {
+        state.isConnected = false;
+        state.rootName = "Dokumentasi Kegiatan";
+        state.albums = [];
+        updateConnectionUI();
+        updateStatsAndYears();
+        renderAlbums();
+        showToast("Gagal terhubung ke Google Drive. Periksa URL Web App di Pengaturan Admin.");
+      } finally {
+        els.loadingState.classList.add("hidden");
+        els.albumsGrid.classList.remove("hidden");
+      }
+    }
+
+    function setupAutoSync() {
+      clearInterval(state.autoSyncTimer);
+      if (!state.gasUrl || !state.autoSync) return;
+
+      state.autoSyncTimer = setInterval(() => {
+        if (!document.hidden && els.lightboxModal.classList.contains("hidden")) {
+          silentSyncCheck();
+        }
+      }, 30000);
+    }
+
+    async function silentSyncCheck() {
+      if (!state.gasUrl || !state.autoSync) return;
+
+      try {
+        const response = await fetch(state.gasUrl);
+        if (!response.ok) return;
+
+        const data = await response.json();
+        if (data.status === "error") return;
+
+        const newRoot = data.rootName || "Dokumentasi Kegiatan";
+        const newAlbums = Array.isArray(data.albums) ? data.albums : [];
+        const newSignature = computeDataSignature(newRoot, newAlbums);
+
+        if (newSignature !== state.lastDataSignature) {
+          state.isConnected = true;
+          state.rootName = newRoot;
+          state.albums = newAlbums;
+          state.lastDataSignature = newSignature;
+
+          updateConnectionUI();
+          updateStatsAndYears();
+          renderAlbums();
+
+          if (state.activeAlbum) {
+            const refreshedAlbum = state.albums.find(
+              (a) => a.id === state.activeAlbum.id || a.name === state.activeAlbum.name
+            );
+            if (refreshedAlbum) {
+              state.activeAlbum = refreshedAlbum;
+              renderSubFolderTabs();
+              renderMediaGrid();
+            }
+          }
+
+          showToast("Pembaruan folder/media baru terdeteksi dari Google Drive.");
+        }
+      } catch {
+        // Abaikan error sementara pada pengecekan latar belakang
+      }
+    }
+
+    function updateConnectionUI() {
+      const activeTitle = state.customTitle || state.rootName;
+      els.siteTitle.textContent = activeTitle;
+      document.title = activeTitle;
+
+      if (!state.isConnected) {
+        els.statusDot.className = "w-2 h-2 rounded-full bg-slate-400 shrink-0";
+        els.statusText.textContent = "Belum Terhubung";
+      } else {
+        els.statusDot.className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
+        els.statusText.textContent = state.autoSync
+          ? "Terhubung • Auto-Sync Aktif"
+          : "Terhubung ke Google Drive";
+      }
+    }
+
+    // =========================================================================
+    // 6. RINGKASAN STATISTIK, FILTER TAHUN & DAFTAR KEGIATAN (ALBUM)
+    // =========================================================================
+    function extractAlbumYear(album) {
+      if (album.year) return String(album.year);
+      if (album.lastUpdatedMs) {
+        const d = new Date(album.lastUpdatedMs);
+        if (!isNaN(d.getFullYear())) return String(d.getFullYear());
+      }
+      const match = String(album.lastUpdated || album.name || "").match(/\b(20\d{2})\b/);
+      return match ? match[1] : "";
+    }
+
+    function updateStatsAndYears() {
+      let totalPhotos = 0;
+      let totalVideos = 0;
+      const yearsSet = new Set();
+
+      state.albums.forEach((album) => {
+        const items = album.items || [];
+        items.forEach((item) => {
+          if (item.type === "video") totalVideos++;
+          else totalPhotos++;
+        });
+        const yr = extractAlbumYear(album);
+        if (yr) yearsSet.add(yr);
+      });
+
+      els.statsSummaryBadge.innerHTML = `${totalPhotos} Foto &bull; ${totalVideos} Video`;
+
+      const currentYearVal = els.yearFilterSelect.value;
+      const sortedYears = Array.from(yearsSet).sort((a, b) => Number(b) - Number(a));
+      els.yearFilterSelect.innerHTML =
+        `<option value="all">Semua Tahun</option>` +
+        sortedYears.map((yr) => `<option value="${escapeHtml(yr)}">${escapeHtml(yr)}</option>`).join("");
+
+      if (sortedYears.includes(currentYearVal)) {
+        els.yearFilterSelect.value = currentYearVal;
+      } else {
+        els.yearFilterSelect.value = "all";
+      }
+    }
+
+    function renderAlbums() {
+      const keyword = els.searchAlbumInput.value.trim().toLowerCase();
+      const selectedYear = els.yearFilterSelect.value;
+      const sortBy = els.sortAlbumSelect.value;
+
+      let list = state.albums.filter((album) => {
+        const matchesKeyword =
+          !keyword ||
+          (album.name || "").toLowerCase().includes(keyword) ||
+          (album.description || "").toLowerCase().includes(keyword);
+        const matchesYear = selectedYear === "all" || extractAlbumYear(album) === selectedYear;
+        return matchesKeyword && matchesYear;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === "name_asc") {
+          return (a.name || "").localeCompare(b.name || "", "id");
+        }
+        if (sortBy === "most_items") {
+          return (b.items?.length || 0) - (a.items?.length || 0);
+        }
+        const timeA = a.lastUpdatedMs || 0;
+        const timeB = b.lastUpdatedMs || 0;
+        return sortBy === "oldest" ? timeA - timeB : timeB - timeA;
+      });
+
+      els.albumCountBadge.textContent = `${list.length} Kegiatan`;
+
+      if (list.length === 0) {
+        els.albumsGrid.innerHTML = "";
+        els.emptyAlbumsState.classList.remove("hidden");
+        return;
+      }
+
+      els.emptyAlbumsState.classList.add("hidden");
+
+      els.albumsGrid.innerHTML = list
+        .map((album) => {
+          const items = album.items || [];
+          const photoCount = items.filter((i) => i.type === "photo").length;
+          const videoCount = items.filter((i) => i.type === "video").length;
+          const cover =
+            album.coverUrl ||
+            (items[0] && (items[0].thumbUrl || items[0].fullUrl)) ||
+            "https://placehold.co/800x500/0f172a/94a3b8?text=Folder+Kegiatan";
+
+          return `
+            <article
+              data-album-id="${escapeHtml(album.id)}"
+              class="album-card group cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-400 dark:hover:border-brand-600 transition-all duration-200 flex flex-col"
+            >
+              <div class="relative aspect-[16/10] bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <img
+                  src="${escapeHtml(cover)}"
+                  alt="${escapeHtml(album.name)}"
+                  loading="lazy"
+                  onerror="this.src='https://placehold.co/800x500/0f172a/94a3b8?text=Dokumentasi'"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent"></div>
+                <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-white text-xs">
+                  <span class="px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-sm font-medium">
+                    ${photoCount} Foto${videoCount > 0 ? ` &bull; ${videoCount} Video` : ""}
+                  </span>
+                  ${
+                    album.lastUpdated
+                      ? `<span class="px-2 py-1 rounded-lg bg-black/45 backdrop-blur-sm text-[11px] text-slate-200 truncate">${escapeHtml(album.lastUpdated)}</span>`
+                      : ""
+                  }
+                </div>
+              </div>
+              <div class="p-4 flex-1 flex flex-col justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-base text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-2">
+                    ${escapeHtml(album.name)}
+                  </h3>
+                  ${
+                    album.description
+                      ? `<p class="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(album.description)}</p>`
+                      : ""
+                  }
+                </div>
+                <div class="pt-2 flex items-center justify-between text-xs font-semibold text-brand-600 dark:text-brand-400">
+                  <span>Buka Dokumentasi</span>
+                  <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      els.albumsGrid.querySelectorAll(".album-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const albumId = card.getAttribute("data-album-id");
+          openAlbumDetail(albumId);
+        });
+      });
+    }
+
+    function checkDeepLinkAlbum() {
+      const params = new URLSearchParams(window.location.search);
+      const targetName = params.get("kegiatan");
+      if (!targetName || state.activeAlbum) return;
+
+      const found = state.albums.find(
+        (a) => (a.name || "").toLowerCase() === targetName.toLowerCase() || a.id === targetName
+      );
+      if (found) {
+        openAlbumDetail(found.id, false);
+      }
+    }
+
+    function updateUrlParam(albumName) {
+      try {
+        const url = new URL(window.location.href);
+        if (albumName) {
+          url.searchParams.set("kegiatan", albumName);
+        } else {
+          url.searchParams.delete("kegiatan");
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch {
+        // Abaikan jika dijalankan di lingkungan sandboxed tanpa history API
+      }
+    }
+
+    // =========================================================================
+    // 7. DETAIL KEGIATAN, SUB-FOLDER & GRID MEDIA (FOTO / VIDEO)
+    // =========================================================================
+    function openAlbumDetail(albumId, pushHistory = true) {
+      const album = state.albums.find((a) => a.id === albumId);
+      if (!album) return;
+
+      state.activeAlbum = album;
+      state.activeSubFolder = "all";
+      state.mediaFilter = "all";
+      els.searchMediaInput.value = "";
+
+      const items = album.items || [];
+      const photoCount = items.filter((i) => i.type === "photo").length;
+      const videoCount = items.filter((i) => i.type === "video").length;
+
+      els.detailTitle.textContent = album.name;
+      els.detailSubtitle.textContent = `${photoCount} Foto & ${videoCount} Video`;
+      els.detailDate.textContent = `Diperbarui: ${album.lastUpdated || "-"}`;
+
+      updateFilterTabsUI();
+      renderSubFolderTabs();
+      renderMediaGrid();
+
+      els.albumsView.classList.add("hidden");
+      els.detailView.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      if (pushHistory) {
+        updateUrlParam(album.name);
+      }
+    }
+
+    function backToAlbums() {
+      state.activeAlbum = null;
+      els.detailView.classList.add("hidden");
+      els.albumsView.classList.remove("hidden");
+      updateUrlParam("");
+    }
+
+    function renderSubFolderTabs() {
+      if (!state.activeAlbum) return;
+      const items = state.activeAlbum.items || [];
+      const subFolders = Array.from(
+        new Set(items.map((item) => (item.subFolder || "").trim()).filter(Boolean))
+      );
+
+      if (subFolders.length === 0) {
+        els.subFolderBar.classList.add("hidden");
+        els.subFolderBar.innerHTML = "";
+        return;
+      }
+
+      els.subFolderBar.classList.remove("hidden");
+      const allTabs = ["all", ...subFolders];
+
+      els.subFolderBar.innerHTML = allTabs
+        .map((tab) => {
+          const isActive = state.activeSubFolder === tab;
+          const label = tab === "all" ? "Semua Bagian" : tab;
+          const activeClass = isActive
+            ? "bg-brand-600 text-white border-brand-600 shadow-sm"
+            : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800";
+
+          return `
+            <button
+              type="button"
+              data-subfolder="${escapeHtml(tab)}"
+              class="subfolder-tab shrink-0 px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${activeClass}"
+            >
+              ${escapeHtml(label)}
+            </button>
+          `;
+        })
+        .join("");
+
+      els.subFolderBar.querySelectorAll(".subfolder-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeSubFolder = btn.getAttribute("data-subfolder") || "all";
+          renderSubFolderTabs();
+          renderMediaGrid();
+        });
+      });
+    }
+
+    function updateFilterTabsUI() {
+      els.filterTabs.querySelectorAll(".filter-tab").forEach((btn) => {
+        const isActive = btn.getAttribute("data-filter") === state.mediaFilter;
+        if (isActive) {
+          btn.className =
+            "filter-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all";
+        } else {
+          btn.className =
+            "filter-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all";
+        }
+      });
+    }
+
+    function renderMediaGrid() {
+      if (!state.activeAlbum) return;
+
+      const keyword = els.searchMediaInput.value.trim().toLowerCase();
+      const allItems = state.activeAlbum.items || [];
+
+      const filtered = allItems.filter((item) => {
+        const matchesSubFolder =
+          state.activeSubFolder === "all" || (item.subFolder || "").trim() === state.activeSubFolder;
+        const matchesType = state.mediaFilter === "all" || item.type === state.mediaFilter;
+        const matchesKeyword = !keyword || (item.name || "").toLowerCase().includes(keyword);
+        return matchesSubFolder && matchesType && matchesKeyword;
+      });
+
+      state.filteredMedia = filtered;
+
+      if (filtered.length === 0) {
+        els.mediaGrid.innerHTML = "";
+        els.emptyMediaState.classList.remove("hidden");
+        return;
+      }
+
+      els.emptyMediaState.classList.add("hidden");
+
+      els.mediaGrid.innerHTML = filtered
+        .map((item, idx) => {
+          const isVideo = item.type === "video";
+          const thumb =
+            item.thumbUrl ||
+            item.fullUrl ||
+            "https://placehold.co/600x600/0f172a/94a3b8?text=Media";
+
+          return `
+            <div
+              data-media-index="${idx}"
+              class="media-card group relative aspect-square rounded-2xl bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 overflow-hidden cursor-pointer shadow-sm hover:shadow-md hover:border-brand-400 dark:hover:border-brand-600 transition-all"
+            >
+              <img
+                src="${escapeHtml(thumb)}"
+                alt="${escapeHtml(item.name)}"
+                loading="lazy"
+                onerror="this.src='https://placehold.co/600x600/0f172a/94a3b8?text=Preview'"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+
+              <!-- Tombol Unduh Langsung di Kartu -->
+              <button
+                type="button"
+                data-download-index="${idx}"
+                title="Unduh ${escapeHtml(item.name)}"
+                class="btn-card-download absolute top-2.5 left-2.5 z-10 p-2 rounded-xl bg-black/60 hover:bg-brand-600 text-white backdrop-blur-sm shadow-sm transition-colors"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+              </button>
+
+              ${
+                isVideo
+                  ? `
+                    <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                      <div class="w-12 h-12 rounded-full bg-white/90 text-slate-900 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                        <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </div>
+                    </div>
+                    <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-semibold uppercase tracking-wider">
+                      Video
+                    </span>
+                  `
+                  : ""
+              }
+
+              <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <p class="text-[11px] text-white font-medium truncate">${escapeHtml(item.name)}</p>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      els.mediaGrid.querySelectorAll(".media-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const idx = Number(card.getAttribute("data-media-index"));
+          openLightbox(idx);
+        });
+      });
+
+      els.mediaGrid.querySelectorAll(".btn-card-download").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.getAttribute("data-download-index"));
+          downloadMediaItem(state.filteredMedia[idx]);
+        });
+      });
+    }
+
+    function shareCurrentAlbum() {
+      if (!state.activeAlbum) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("kegiatan", state.activeAlbum.name);
+      const shareLink = url.toString();
+
+      const tempInput = document.createElement("textarea");
+      tempInput.value = shareLink;
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+
+      try {
+        document.execCommand("copy");
+        showToast("Link kegiatan berhasil disalin ke clipboard.");
+      } catch {
+        showToast("Gagal menyalin link kegiatan.");
+      } finally {
+        document.body.removeChild(tempInput);
+      }
+    }
+
+    // =========================================================================
+    // 8. LIGHTBOX PREVIEW (ZOOM, SLIDESHOW, VIDEO & UNDUH LANGSUNG)
+    // =========================================================================
+    function openLightbox(index) {
+      if (!state.filteredMedia.length) return;
+      state.lightboxIndex = index;
+      resetZoom();
+      stopSlideshow();
+      updateLightboxMedia();
+      els.lightboxModal.classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeLightbox() {
+      stopSlideshow();
+      resetZoom();
+      els.lightboxModal.classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+      els.lightboxVideoFrame.src = "";
+      els.lightboxVideoTag.pause();
+      els.lightboxVideoTag.src = "";
+    }
+
+    function updateLightboxMedia() {
+      const total = state.filteredMedia.length;
+      const item = state.filteredMedia[state.lightboxIndex];
+      if (!item) return;
+
+      resetZoom();
+
+      els.lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${total}`;
+      els.lightboxTypeBadge.textContent = item.type === "video" ? "Video" : "Foto";
+      els.lightboxTitle.textContent = item.name || "Dokumentasi";
+
+      // Reset media sebelumnya
+      els.lightboxImage.classList.add("hidden");
+      els.lightboxVideoWrap.classList.add("hidden");
+      els.lightboxVideoFrame.classList.add("hidden");
+      els.lightboxVideoTag.classList.add("hidden");
+      els.lightboxVideoFrame.src = "";
+      els.lightboxVideoTag.pause();
+      els.lightboxVideoTag.src = "";
+
+      if (item.type === "video") {
+        els.lightboxZoomControls.classList.add("hidden");
+        els.lightboxVideoWrap.classList.remove("hidden");
+        if (item.embedUrl) {
+          els.lightboxVideoFrame.src = item.embedUrl;
+          els.lightboxVideoFrame.classList.remove("hidden");
+        } else if (item.videoUrl) {
+          els.lightboxVideoTag.src = item.videoUrl;
+          els.lightboxVideoTag.classList.remove("hidden");
+        }
+      } else {
+        els.lightboxZoomControls.classList.remove("hidden");
+        els.lightboxImage.src = item.fullUrl || item.thumbUrl;
+        els.lightboxImage.classList.remove("hidden");
+      }
+    }
+
+    function navigateLightbox(step) {
+      const total = state.filteredMedia.length;
+      if (total <= 1) return;
+      state.lightboxIndex = (state.lightboxIndex + step + total) % total;
+      updateLightboxMedia();
+    }
+
+    function applyZoomTransform() {
+      els.lightboxImage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoomScale})`;
+      els.zoomLevelBadge.textContent = `${Math.round(state.zoomScale * 100)}%`;
+
+      if (state.zoomScale > 1) {
+        els.lightboxImage.classList.remove("cursor-zoom-in");
+        els.lightboxImage.classList.add("cursor-grab");
+      } else {
+        els.lightboxImage.classList.remove("cursor-grab");
+        els.lightboxImage.classList.add("cursor-zoom-in");
+      }
+    }
+
+    function setZoom(newScale) {
+      state.zoomScale = Math.min(3, Math.max(1, Number(newScale.toFixed(2))));
+      if (state.zoomScale === 1) {
+        state.panX = 0;
+        state.panY = 0;
+      }
+      applyZoomTransform();
+    }
+
+    function resetZoom() {
+      state.zoomScale = 1;
+      state.panX = 0;
+      state.panY = 0;
+      state.isPanning = false;
+      applyZoomTransform();
+    }
+
+    function toggleSlideshow() {
+      if (state.slideshowTimer) {
+        stopSlideshow();
+        showToast("Slideshow dihentikan.");
+      } else {
+        if (state.filteredMedia.length <= 1) {
+          showToast("Minimal terdapat 2 media untuk slideshow.");
+          return;
+        }
+        els.iconSlideshowPlay.classList.add("hidden");
+        els.iconSlideshowPause.classList.remove("hidden");
+        els.slideshowLabel.textContent = "Jeda";
+        els.btnSlideshow.classList.add("bg-brand-600");
+        showToast("Slideshow dimulai (otomatis berganti setiap 3,5 detik).");
+
+        state.slideshowTimer = setInterval(() => {
+          navigateLightbox(1);
+        }, 3500);
+      }
+    }
+
+    function stopSlideshow() {
+      if (state.slideshowTimer) {
+        clearInterval(state.slideshowTimer);
+        state.slideshowTimer = null;
+      }
+      els.iconSlideshowPlay.classList.remove("hidden");
+      els.iconSlideshowPause.classList.add("hidden");
+      els.slideshowLabel.textContent = "Slideshow";
+      els.btnSlideshow.classList.remove("bg-brand-600");
+    }
+
+    async function downloadMediaItem(item) {
+      if (!item) return;
+
+      const fileName = item.name || (item.type === "video" ? "video-dokumentasi.mp4" : "foto-dokumentasi.jpg");
+      const driveDownloadUrl =
+        item.downloadUrl ||
+        (item.id
+          ? `https://drive.google.com/uc?export=download&confirm=t&id=${encodeURIComponent(item.id)}`
+          : "");
+      const directUrl = item.fullUrl || item.videoUrl || item.thumbUrl;
+
+      if (!driveDownloadUrl && !directUrl) {
+        showToast("File tidak tersedia untuk diunduh.");
+        return;
+      }
+
+      showToast(`Menyiapkan unduhan "${fileName}"...`);
+
+      if (driveDownloadUrl) {
+        const link = document.createElement("a");
+        link.href = driveDownloadUrl;
+        link.download = fileName;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return;
+      }
+
+      try {
+        const res = await fetch(directUrl);
+        if (!res.ok) throw new Error("Gagal mengambil file");
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = fileName;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      } catch {
+        const link = document.createElement("a");
+        link.href = directUrl;
+        link.download = fileName;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    }
+
+    // =========================================================================
+    // 9. GENERATOR GOOGLE APPS SCRIPT OTOMATIS
+    // =========================================================================
+    function extractFolderId(input) {
+      const val = (input || "").trim();
+      if (!val) return "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
+
+      const folderMatch = val.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (folderMatch && folderMatch[1]) return folderMatch[1];
+
+      const idParamMatch = val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
+
+      if (/^[a-zA-Z0-9_-]{15,}$/.test(val)) return val;
+
+      return "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
+    }
+
+    function generateGasScript(folderId) {
+      return `const ROOT_FOLDER_ID = "${folderId}";
+
+function doGet() {
+  try {
+    const rootFolder = DriveApp.getFolderById(ROOT_FOLDER_ID);
+    const subFolders = rootFolder.getFolders();
+    const albums = [];
+
+    while (subFolders.hasNext()) {
+      const folder = subFolders.next();
+      const items = [];
+
+      // Baca foto & video langsung di dalam folder kegiatan
+      collectMediaFromFolder(folder, "", items);
+
+      // Baca sub-folder di dalam kegiatan (misal: Hari 1, Hari 2)
+      const nestedFolders = folder.getFolders();
+      while (nestedFolders.hasNext()) {
+        const nested = nestedFolders.next();
+        collectMediaFromFolder(nested, nested.getName(), items);
+      }
+
+      items.sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true }));
+
+      const firstPhoto = items.find((i) => i.type === "photo");
+      const coverUrl = firstPhoto
+        ? firstPhoto.thumbUrl
+        : items[0]
+        ? items[0].thumbUrl
+        : "";
+
+      const updatedDate = folder.getLastUpdated();
+
+      albums.push({
+        id: folder.getId(),
+        name: folder.getName(),
+        description: folder.getDescription() || "",
+        lastUpdated: Utilities.formatDate(updatedDate, "Asia/Jakarta", "dd MMM yyyy"),
+        lastUpdatedMs: updatedDate.getTime(),
+        year: Utilities.formatDate(updatedDate, "Asia/Jakarta", "yyyy"),
+        coverUrl: coverUrl,
+        items: items
+      });
+    }
+
+    albums.sort((a, b) => b.lastUpdatedMs - a.lastUpdatedMs);
+
+    return ContentService.createTextOutput(
+      JSON.stringify({
+        status: "ok",
+        rootName: rootFolder.getName(),
+        albums: albums
+      })
+    ).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(
+      JSON.stringify({
+        status: "error",
+        message: err.toString()
+      })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function collectMediaFromFolder(folder, subFolderName, items) {
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const file = files.next();
+    const mime = file.getMimeType();
+    const isImage = mime.indexOf("image/") === 0;
+    const isVideo = mime.indexOf("video/") === 0;
+    if (!isImage && !isVideo) continue;
+
+    const fileId = file.getId();
+    items.push({
+      id: fileId,
+      name: file.getName(),
+      type: isVideo ? "video" : "photo",
+      subFolder: subFolderName,
+      thumbUrl: "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w800",
+      fullUrl: "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w1920",
+      embedUrl: isVideo ? "https://drive.google.com/file/d/" + fileId + "/preview" : "",
+      downloadUrl: "https://drive.google.com/uc?export=download&confirm=t&id=" + fileId
+    });
+  }
+}`;
+    }
+
+    function updateScriptPreview() {
+      const folderId = extractFolderId(els.driveFolderInput.value);
+      els.detectedFolderId.textContent = folderId;
+      els.gasCodePreview.textContent = generateGasScript(folderId);
+    }
+
+    function copyGasCode() {
+      const code = els.gasCodePreview.textContent;
+      const tempInput = document.createElement("textarea");
+      tempInput.value = code;
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+
+      try {
+        document.execCommand("copy");
+        showToast("Kode Google Apps Script berhasil disalin.");
+      } catch {
+        showToast("Gagal menyalin kode. Silakan blok dan salin manual.");
+      } finally {
+        document.body.removeChild(tempInput);
+      }
+    }
+
+    // =========================================================================
+    // 10. EVENT LISTENERS
+    // =========================================================================
+    // Header
+    els.btnRefresh.addEventListener("click", loadGalleryData);
+    els.btnTheme.addEventListener("click", toggleTheme);
+
+    els.btnAdminAction.addEventListener("click", () => {
+      if (state.isAdmin) {
+        openSetupModal();
+      } else {
+        openLoginModal(true);
+      }
+    });
+
+    // Pencarian, Filter Tahun & Urutan Daftar Kegiatan
+    els.searchAlbumInput.addEventListener("input", renderAlbums);
+    els.yearFilterSelect.addEventListener("change", renderAlbums);
+    els.sortAlbumSelect.addEventListener("change", renderAlbums);
+
+    // Navigasi Detail Kegiatan
+    els.btnBackToAlbums.addEventListener("click", backToAlbums);
+    els.btnShareAlbum.addEventListener("click", shareCurrentAlbum);
+    els.searchMediaInput.addEventListener("input", renderMediaGrid);
+
+    els.filterTabs.querySelectorAll(".filter-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mediaFilter = btn.getAttribute("data-filter") || "all";
+        updateFilterTabsUI();
+        renderMediaGrid();
+      });
+    });
+
+    // Lightbox Kontrol & Zoom
+    els.btnCloseLightbox.addEventListener("click", closeLightbox);
+    els.btnPrevMedia.addEventListener("click", () => {
+      stopSlideshow();
+      navigateLightbox(-1);
+    });
+    els.btnNextMedia.addEventListener("click", () => {
+      stopSlideshow();
+      navigateLightbox(1);
+    });
+    els.btnZoomIn.addEventListener("click", () => setZoom(state.zoomScale + 0.5));
+    els.btnZoomOut.addEventListener("click", () => setZoom(state.zoomScale - 0.5));
+    els.btnSlideshow.addEventListener("click", toggleSlideshow);
+    els.btnDownloadMedia.addEventListener("click", () => {
+      downloadMediaItem(state.filteredMedia[state.lightboxIndex]);
+    });
+
+    els.lightboxImage.addEventListener("dblclick", () => {
+      if (state.zoomScale > 1) {
+        resetZoom();
+      } else {
+        setZoom(2);
+      }
+    });
+
+    els.lightboxImage.addEventListener("mousedown", (e) => {
+      if (state.zoomScale <= 1) return;
+      state.isPanning = true;
+      state.panStartX = e.clientX - state.panX;
+      state.panStartY = e.clientY - state.panY;
+      els.lightboxImage.classList.add("cursor-grabbing");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!state.isPanning) return;
+      state.panX = e.clientX - state.panStartX;
+      state.panY = e.clientY - state.panStartY;
+      applyZoomTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!state.isPanning) return;
+      state.isPanning = false;
+      els.lightboxImage.classList.remove("cursor-grabbing");
+    });
+
+    els.lightboxStage.addEventListener("click", (e) => {
+      if (e.target === els.lightboxStage) {
+        closeLightbox();
+      }
+    });
+
+    els.lightboxStage.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches && e.touches[0]) {
+          state.touchStartX = e.touches[0].clientX;
+        }
+      },
+      { passive: true }
+    );
+
+    els.lightboxStage.addEventListener(
+      "touchend",
+      (e) => {
+        if (state.zoomScale > 1) return;
+        if (e.changedTouches && e.changedTouches[0]) {
+          const diffX = e.changedTouches[0].clientX - state.touchStartX;
+          if (Math.abs(diffX) > 45) {
+            stopSlideshow();
+            navigateLightbox(diffX < 0 ? 1 : -1);
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    // Keyboard Shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!els.lightboxModal.classList.contains("hidden")) closeLightbox();
+        if (!els.loginModal.classList.contains("hidden")) closeLoginModal();
+        if (!els.setupModal.classList.contains("hidden")) closeSetupModal();
+      }
+
+      if (!els.lightboxModal.classList.contains("hidden")) {
+        if (e.key === "ArrowLeft") {
+          stopSlideshow();
+          navigateLightbox(-1);
+        } else if (e.key === "ArrowRight") {
+          stopSlideshow();
+          navigateLightbox(1);
+        } else if (e.key === "+" || e.key === "=") {
+          setZoom(state.zoomScale + 0.5);
+        } else if (e.key === "-") {
+          setZoom(state.zoomScale - 0.5);
+        }
+      }
+    });
+
+    // Login Admin Form
+    els.btnCloseLogin.addEventListener("click", closeLoginModal);
+    els.loginModal.addEventListener("click", (e) => {
+      if (e.target === els.loginModal) closeLoginModal();
+    });
+
+    els.loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inputUser = els.loginUserInput.value.trim();
+      const inputPass = els.loginPassInput.value;
+      const savedPass = localStorage.getItem(STORAGE_KEY_ADMIN_PASS) || DEFAULT_ADMIN_PASS;
+
+      if (inputUser === DEFAULT_ADMIN_USER && inputPass === savedPass) {
+        state.isAdmin = true;
+        sessionStorage.setItem(STORAGE_KEY_ADMIN_AUTH, "true");
+        updateAdminUI();
+        closeLoginModal();
+        showToast("Berhasil masuk sebagai Admin.");
+        if (state.openSetupAfterLogin) {
+          openSetupModal();
+        }
+      } else {
+        els.loginError.classList.remove("hidden");
+      }
+    });
+
+    // Pengaturan Admin & Koneksi GAS
+    els.btnCloseSetup.addEventListener("click", closeSetupModal);
+    els.setupModal.addEventListener("click", (e) => {
+      if (e.target === els.setupModal) closeSetupModal();
+    });
+
+    els.btnAdminLogout.addEventListener("click", () => {
+      state.isAdmin = false;
+      sessionStorage.removeItem(STORAGE_KEY_ADMIN_AUTH);
+      updateAdminUI();
+      closeSetupModal();
+      showToast("Anda telah logout dari mode Admin.");
+    });
+
+    els.btnSaveSiteSettings.addEventListener("click", () => {
+      const newTitle = els.siteTitleInput.value.trim();
+      const newPass = els.newAdminPassInput.value.trim();
+      const autoSyncEnabled = els.autoSyncToggle.checked;
+
+      state.customTitle = newTitle;
+      if (newTitle) {
+        localStorage.setItem(STORAGE_KEY_SITE_TITLE, newTitle);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_SITE_TITLE);
+      }
+
+      if (newPass) {
+        localStorage.setItem(STORAGE_KEY_ADMIN_PASS, newPass);
+        els.newAdminPassInput.value = "";
+      }
+
+      state.autoSync = autoSyncEnabled;
+      localStorage.setItem(STORAGE_KEY_AUTO_SYNC, String(autoSyncEnabled));
+      setupAutoSync();
+      updateConnectionUI();
+      showToast("Pengaturan website berhasil disimpan.");
+    });
+
+    els.btnConnectGas.addEventListener("click", () => {
+      const url = els.gasUrlInput.value.trim();
+      if (!url) {
+        showToast("Masukkan URL Web App Google Apps Script terlebih dahulu.");
+        return;
+      }
+      state.gasUrl = url;
+      localStorage.setItem(STORAGE_KEY_URL, url);
+      closeSetupModal();
+      loadGalleryData();
+    });
+
+    els.driveFolderInput.addEventListener("input", updateScriptPreview);
+    els.btnCopyGasCode.addEventListener("click", copyGasCode);
+
+    // Sinkronisasi otomatis saat tab browser kembali aktif
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.gasUrl && state.autoSync) {
+        silentSyncCheck();
+      }
+    });
+
+    // =========================================================================
+    // 11. UTILITAS TOAST & SANITASI HTML
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message) {
+      els.toastMessage.textContent = message;
+      els.toast.classList.remove("opacity-0", "translate-y-2");
+      els.toast.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        els.toast.classList.remove("opacity-100", "translate-y-0");
+        els.toast.classList.add("opacity-0", "translate-y-2");
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // =========================================================================
+    // 12. INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    initTheme();
+    updateAdminUI();
+    updateScriptPreview();
+    loadGalleryData();
+  </script>
+</body>
+</html>
