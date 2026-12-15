@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dokumentasi Kegiatan</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Cg transform='translate(4,4)' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z'/%3E%3C/g%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -180,7 +181,13 @@
             </svg>
             <input
               id="searchAlbumInput"
-              type="text"
+              name="search_album_q"
+              type="search"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              readonly
+              onfocus="this.removeAttribute('readonly')"
               placeholder="Cari judul kegiatan..."
               class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
             />
@@ -322,7 +329,13 @@
           </svg>
           <input
             id="searchMediaInput"
-            type="text"
+            name="search_media_q"
+            type="search"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            readonly
+            onfocus="this.removeAttribute('readonly')"
             placeholder="Cari nama foto / video..."
             class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
           />
@@ -2238,6 +2251,10 @@ function collectMediaFiles(folder, subFolderName, targetList) {
     // =========================================================================
     // 12. INISIALISASI SAAT HALAMAN DIMUAT
     // =========================================================================
+    els.searchAlbumInput.value = "";
+    state.albumSearchQuery = "";
+    els.searchMediaInput.value = "";
+    state.mediaSearchQuery = "";
     initTheme();
     updateAdminUI();
     updateScriptPreview();
