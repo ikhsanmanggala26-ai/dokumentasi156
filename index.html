@@ -184,7 +184,9 @@
               id="searchAlbumInput"
               name="search_album_q"
               type="search"
-              autocomplete="off"
+              autocomplete="one-time-code"
+              data-lpignore="true"
+              data-form-type="other"
               autocapitalize="off"
               spellcheck="false"
               readonly
@@ -332,7 +334,9 @@
             id="searchMediaInput"
             name="search_media_q"
             type="search"
-            autocomplete="off"
+            autocomplete="one-time-code"
+            data-lpignore="true"
+            data-form-type="other"
             autocapitalize="off"
             spellcheck="false"
             readonly
@@ -547,6 +551,7 @@
             id="loginUserInput"
             type="text"
             required
+            disabled
             autocomplete="username"
             placeholder="Masukkan username (bawaan: admin)"
             class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
@@ -561,6 +566,7 @@
             id="loginPassInput"
             type="password"
             required
+            disabled
             autocomplete="current-password"
             placeholder="Masukkan password (bawaan: admin123)"
             class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500"
@@ -1431,8 +1437,11 @@
     function closeAlbumDetail() {
       state.selectedAlbumId = null;
       state.selectedSubFolder = "all";
+      state.albumSearchQuery = "";
+      els.searchAlbumInput.value = "";
       els.detailView.classList.add("hidden");
       els.albumsView.classList.remove("hidden");
+      renderAlbums();
 
       if (state.mediaObserver) {
         state.mediaObserver.disconnect();
@@ -1858,6 +1867,8 @@
     // =========================================================================
     function openLoginModal() {
       els.loginError.classList.add("hidden");
+      els.loginUserInput.disabled = false;
+      els.loginPassInput.disabled = false;
       els.loginForm.reset();
       els.loginModal.classList.remove("hidden");
       setTimeout(() => els.loginUserInput.focus(), 50);
@@ -1865,6 +1876,8 @@
 
     function closeLoginModal() {
       els.loginModal.classList.add("hidden");
+      els.loginUserInput.disabled = true;
+      els.loginPassInput.disabled = true;
     }
 
     function handleLoginSubmit(e) {
@@ -2350,14 +2363,25 @@ function collectMediaFromFolder(folder, subFolderName, targetList) {
     // =========================================================================
     // 12. INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
     // =========================================================================
+    function clearUntouchedSearchInputs() {
+      if (document.activeElement !== els.searchAlbumInput && !state.albumSearchQuery) {
+        els.searchAlbumInput.value = "";
+      }
+      if (document.activeElement !== els.searchMediaInput && !state.mediaSearchQuery) {
+        els.searchMediaInput.value = "";
+      }
+    }
+
     function initApp() {
       initTheme();
       updateAdminUI();
       initEventListeners();
 
       // Pastikan kolom pencarian selalu bersih dari autofill browser
-      els.searchAlbumInput.value = "";
-      els.searchMediaInput.value = "";
+      clearUntouchedSearchInputs();
+      setTimeout(clearUntouchedSearchInputs, 100);
+      setTimeout(clearUntouchedSearchInputs, 400);
+      window.addEventListener("pageshow", clearUntouchedSearchInputs);
 
       if (state.gasUrl) {
         const cached = loadCachedData();
