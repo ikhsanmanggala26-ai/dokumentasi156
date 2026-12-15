@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>Dokumentasi Kegiatan</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Cg transform='translate(4,4)' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z'/%3E%3C/g%3E%3C/svg%3E" />
 
@@ -470,6 +471,7 @@
         id="lightboxImage"
         src=""
         alt="Pratinjau Dokumentasi"
+        referrerpolicy="no-referrer"
         draggable="false"
         class="max-h-full max-w-full object-contain rounded-xl shadow-2xl hidden transition-transform duration-150 cursor-zoom-in"
       />
@@ -1013,22 +1015,99 @@
         .replace(/'/g, "&#039;");
     }
 
-    // =========================================================================
-    // 5. CACHE LOKAL, PENGAMBILAN DATA & AUTO-SYNC REAL-TIME
-    // =========================================================================
-    function saveLocalCache(url, rootName, albums) {
-      setStorageItem(
-        STORAGE_KEY_DATA_CACHE,
-        JSON.stringify({ url, rootName, albums })
-      );
+    const gasThumbCache = new Map();
+    const gasThumbQueue = [];
+    let activeGasThumbRequests = 0;
+    const MAX_CONCURRENT_GAS_THUMBS = 4;
+
+    function processGasThumbQueue() {
+      while (activeGasThumbRequests < MAX_CONCURRENT_GAS_THUMBS && gasThumbQueue.length > 0) {
+        const task = gasThumbQueue.shift();
+        if (!task || !task.img || !document.body.contains(task.img)) continue;
+
+        activeGasThumbRequests++;
+        const url = new URL(state.gasUrl);
+        url.searchParams.set("thumb", task.fileId);
+
+        fetch(url.toString(), { method: "GET", redirect: "follow" })
+          .then((res) => res.json())
+          .then((data) => {
+            if (data && data.dataUrl) {
+              gasThumbCache.set(task.fileId, data.dataUrl);
+              if (document.body.contains(task.img)) {
+                task.img.onerror = null;
+                task.img.src = data.dataUrl;
+              }
+            } else {
+              applyBrokenMediaPlaceholder(task.img);
+            }
+          })
+          .catch(() => {
+            applyBrokenMediaPlaceholder(task.img);
+          })
+          .finally(() => {
+            activeGasThumbRequests--;
+            processGasThumbQueue();
+          });
+      }
     }
 
-    function readLocalCache(url) {
+    function applyBrokenMediaPlaceholder(img) {
+      if (!img) return;
+      img.onerror = null;
+      img.classList.remove("object-cover");
+      img.classList.add("object-contain", "p-6");
+      img.src =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90' fill='none'%3E%3Crect width='120' height='90' rx='8' fill='%231e293b'/%3E%3Cpath d='M45 36a5 5 0 100-10 5 5 0 000 10zm-15 28l18-18 12 12 10-10 20 16H30z' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+    }
+
+    function getPrimaryMediaThumb(item, size) {
+      if (!item) return "";
+      if (item.id) {
+        if (gasThumbCache.has(item.id)) {
+          return gasThumbCache.get(item.id);
+        }
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(item.id)}&sz=w${size}`;
+      }
+      return size >= 1200
+        ? item.fullUrl || item.thumbnailUrl || item.url || ""
+        : item.thumbnailUrl || item.url || "";
+    }
+
+    function handleMediaImgError(img, fileId, size) {
+      if (!img) return;
+      const step = Number(img.dataset.fallbackStep || 0);
+
+      if (fileId && step === 0) {
+        img.dataset.fallbackStep = "1";
+        img.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w${size}`;
+        return;
+      }
+
+      if (fileId && step === 1 && state.gasUrl) {
+        img.dataset.fallbackStep = "2";
+        if (gasThumbCache.has(fileId)) {
+          img.onerror = null;
+          img.src = gasThumbCache.get(fileId);
+          return;
+        }
+        gasThumbQueue.push({ img, fileId });
+        processGasThumbQueue();
+        return;
+      }
+
+      applyBrokenMediaPlaceholder(img);
+    }
+
+    // =========================================================================
+    // 5. PENGAMBILAN DATA GOOGLE DRIVE, INSTANT CACHE & AUTO-SYNC
+    // =========================================================================
+    function loadCachedData() {
+      const raw = getStorageItem(STORAGE_KEY_DATA_CACHE);
+      if (!raw) return null;
       try {
-        const raw = getStorageItem(STORAGE_KEY_DATA_CACHE);
-        if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.url === url && Array.isArray(parsed.albums)) {
+        if (parsed && parsed.gasUrl === state.gasUrl && Array.isArray(parsed.albums)) {
           return parsed;
         }
       } catch {
@@ -1037,175 +1116,154 @@
       return null;
     }
 
-    function createSignature(albums) {
-      return (albums || [])
-        .map((a) => `${a.id}:${a.name}:${a.lastUpdatedMs || a.lastUpdated}:${(a.items || []).length}`)
-        .join("|");
+    function saveCachedData(payload) {
+      if (!state.gasUrl || !payload) return;
+      try {
+        setStorageItem(
+          STORAGE_KEY_DATA_CACHE,
+          JSON.stringify({
+            gasUrl: state.gasUrl,
+            rootName: payload.rootName || "Dokumentasi Kegiatan",
+            albums: payload.albums || [],
+            savedAt: Date.now()
+          })
+        );
+      } catch {
+        // Abaikan jika kapasitas penyimpanan penuh
+      }
     }
 
-    function buildFetchUrl(baseUrl, forceRefresh) {
-      if (!forceRefresh) return baseUrl;
-      const sep = baseUrl.includes("?") ? "&" : "?";
-      return `${baseUrl}${sep}nocache=1&t=${Date.now()}`;
+    function applyDrivePayload(data, options = {}) {
+      const { silent = false } = options;
+      const oldSignature = JSON.stringify(
+        state.albums.map((a) => ({
+          id: a.id,
+          name: a.name,
+          count: (a.items || []).length,
+          updated: a.lastUpdatedMs
+        }))
+      );
+
+      state.rootName = data.rootName || "Dokumentasi Kegiatan";
+      state.albums = data.albums || [];
+      state.isConnected = true;
+
+      updateConnectionUI();
+      populateYearFilter();
+      renderAlbums();
+
+      if (state.selectedAlbumId) {
+        const activeAlbum = state.albums.find((a) => a.id === state.selectedAlbumId);
+        if (activeAlbum) {
+          renderDetailHeader(activeAlbum);
+          renderSubFolderTabs(activeAlbum);
+          renderMediaGrid();
+        } else {
+          closeAlbumDetail();
+        }
+      }
+
+      const newSignature = JSON.stringify(
+        state.albums.map((a) => ({
+          id: a.id,
+          name: a.name,
+          count: (a.items || []).length,
+          updated: a.lastUpdatedMs
+        }))
+      );
+
+      if (silent && oldSignature !== newSignature) {
+        showToast("Dokumentasi baru terdeteksi dan diperbarui otomatis.");
+      }
     }
 
-    async function loadGalleryData(forceRefresh = false) {
-      const targetUrl = (state.gasUrl || "").trim();
-
-      if (!targetUrl) {
+    async function fetchDriveData(forceRefresh = false, silent = false) {
+      if (!state.gasUrl) {
         state.isConnected = false;
         state.albums = [];
-        els.loadingState.classList.add("hidden");
         updateConnectionUI();
         populateYearFilter();
         renderAlbums();
         return;
       }
 
-      // 1. Tampilkan cache instan jika tersedia (0 detik tunggu)
-      let hasShownCache = false;
-      if (!forceRefresh) {
-        const cached = readLocalCache(targetUrl);
-        if (cached) {
-          state.isConnected = true;
-          state.rootName = cached.rootName || "Dokumentasi Kegiatan";
-          state.albums = cached.albums;
-          updateConnectionUI();
-          populateYearFilter();
-          renderAlbums();
-          checkDeepLink();
-          hasShownCache = true;
-        }
-      }
+      if (state.isSyncing) return;
+      state.isSyncing = true;
 
-      if (!hasShownCache) {
+      if (!silent && state.albums.length === 0) {
         els.loadingState.classList.remove("hidden");
         els.albumsGrid.classList.add("hidden");
         els.emptyAlbumsState.classList.add("hidden");
       }
 
       try {
-        const res = await fetch(buildFetchUrl(targetUrl, forceRefresh), {
+        const url = new URL(state.gasUrl);
+        if (forceRefresh) {
+          url.searchParams.set("nocache", "1");
+        }
+        url.searchParams.set("_t", String(Date.now()));
+
+        const response = await fetch(url.toString(), {
           method: "GET",
           redirect: "follow"
         });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
         }
 
-        const data = await res.json();
+        const data = await response.json();
         if (data.error) {
           throw new Error(data.error);
         }
 
-        const incomingAlbums = Array.isArray(data.albums) ? data.albums : [];
-        const oldSig = createSignature(state.albums);
-        const newSig = createSignature(incomingAlbums);
+        saveCachedData(data);
+        applyDrivePayload(data, { silent });
 
-        state.isConnected = true;
-        state.rootName = data.rootName || "Dokumentasi Kegiatan";
-        state.albums = incomingAlbums;
-        saveLocalCache(targetUrl, state.rootName, incomingAlbums);
-
-        updateConnectionUI();
-        setupAutoSync();
-
-        if (!hasShownCache || oldSig !== newSig || forceRefresh) {
-          populateYearFilter();
-          renderAlbums();
-          if (state.selectedAlbumId) {
-            const activeAlbum = state.albums.find((a) => a.id === state.selectedAlbumId);
-            if (activeAlbum) {
-              renderDetailHeader(activeAlbum);
-              renderSubFolderTabs(activeAlbum);
-              renderMediaGrid();
-            } else {
-              closeAlbumDetail();
-            }
-          } else {
-            checkDeepLink();
-          }
-        }
-
-        if (forceRefresh) {
-          showToast("Data galeri berhasil diperbarui.");
+        if (!silent && forceRefresh) {
+          showToast("Data folder Google Drive berhasil diperbarui.");
         }
       } catch (err) {
-        console.error("Gagal memuat data dari Google Drive:", err);
-        if (!hasShownCache) {
-          state.isConnected = false;
-          state.albums = [];
-          updateConnectionUI();
-          populateYearFilter();
-          renderAlbums();
-        }
-        if (forceRefresh) {
-          showToast("Gagal terhubung ke Google Drive. Periksa URL Web App Anda.");
+        if (!silent) {
+          showToast(`Gagal memuat Google Drive: ${err.message}`);
+          if (state.albums.length === 0) {
+            state.isConnected = false;
+            updateConnectionUI();
+            renderAlbums();
+          }
         }
       } finally {
+        state.isSyncing = false;
         els.loadingState.classList.add("hidden");
       }
     }
 
-    async function silentSyncGallery() {
-      const targetUrl = (state.gasUrl || "").trim();
-      if (!targetUrl || !state.autoSync || state.isSyncing || document.hidden) return;
-
-      state.isSyncing = true;
-      try {
-        const res = await fetch(targetUrl, { method: "GET", redirect: "follow" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!data || data.error || !Array.isArray(data.albums)) return;
-
-        const oldSig = createSignature(state.albums);
-        const newSig = createSignature(data.albums);
-
-        if (oldSig !== newSig) {
-          state.isConnected = true;
-          state.rootName = data.rootName || state.rootName;
-          state.albums = data.albums;
-          saveLocalCache(targetUrl, state.rootName, data.albums);
-          updateConnectionUI();
-          populateYearFilter();
-          renderAlbums();
-
-          if (state.selectedAlbumId) {
-            const activeAlbum = state.albums.find((a) => a.id === state.selectedAlbumId);
-            if (activeAlbum) {
-              renderDetailHeader(activeAlbum);
-              renderSubFolderTabs(activeAlbum);
-              renderMediaGrid();
-            } else {
-              closeAlbumDetail();
-            }
-          }
-          showToast("Dokumentasi baru terdeteksi dan diperbarui otomatis.");
+    function startAutoSync() {
+      stopAutoSync();
+      if (!state.autoSync || !state.gasUrl) return;
+      state.autoSyncTimer = setInterval(() => {
+        if (!document.hidden) {
+          fetchDriveData(false, true);
         }
-      } catch {
-        // Abaikan error saat sinkronisasi latar belakang
-      } finally {
-        state.isSyncing = false;
-      }
+      }, 30000);
     }
 
-    function setupAutoSync() {
-      clearInterval(state.autoSyncTimer);
-      if (state.gasUrl && state.autoSync) {
-        state.autoSyncTimer = setInterval(silentSyncGallery, 30000);
+    function stopAutoSync() {
+      if (state.autoSyncTimer) {
+        clearInterval(state.autoSyncTimer);
+        state.autoSyncTimer = null;
       }
     }
 
     // =========================================================================
-    // 6. RENDER DAFTAR FOLDER KEGIATAN (ALBUMS VIEW)
+    // 6. DAFTAR FOLDER KEGIATAN (ALBUMS) & FILTER TAHUN
     // =========================================================================
     function extractAlbumYear(album) {
-      if (album.year) return String(album.year);
       if (album.lastUpdatedMs) {
-        const y = new Date(Number(album.lastUpdatedMs)).getFullYear();
-        if (!isNaN(y)) return String(y);
+        const d = new Date(album.lastUpdatedMs);
+        if (!isNaN(d.getTime())) return String(d.getFullYear());
       }
-      const match = String(album.name || "").match(/\b(20\d{2})\b/);
+      const match = String(album.lastUpdated || album.name || "").match(/\b(20\d{2})\b/);
       return match ? match[1] : "";
     }
 
@@ -1219,8 +1277,9 @@
       const sortedYears = Array.from(years).sort((a, b) => Number(b) - Number(a));
       const currentVal = state.albumYearFilter;
 
-      els.yearFilterSelect.innerHTML = `<option value="all">Semua Tahun</option>` +
-        sortedYears.map((y) => `<option value="${escapeHtml(y)}">Tahun ${escapeHtml(y)}</option>`).join("");
+      els.yearFilterSelect.innerHTML =
+        `<option value="all">Semua Tahun</option>` +
+        sortedYears.map((y) => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join("");
 
       if (sortedYears.includes(currentVal)) {
         els.yearFilterSelect.value = currentVal;
@@ -1230,53 +1289,42 @@
       }
     }
 
-    function getFilteredAndSortedAlbums() {
+    function renderAlbums() {
       const q = state.albumSearchQuery.trim().toLowerCase();
-      const yearFilter = state.albumYearFilter;
-
-      const filtered = state.albums.filter((album) => {
+      let list = state.albums.filter((album) => {
         const matchesQuery =
           !q ||
           (album.name || "").toLowerCase().includes(q) ||
           (album.description || "").toLowerCase().includes(q);
-        const matchesYear = yearFilter === "all" || extractAlbumYear(album) === yearFilter;
+        const matchesYear =
+          state.albumYearFilter === "all" || extractAlbumYear(album) === state.albumYearFilter;
         return matchesQuery && matchesYear;
       });
 
-      return filtered.sort((a, b) => {
+      list = [...list].sort((a, b) => {
+        if (state.albumSortBy === "oldest") {
+          return (a.lastUpdatedMs || 0) - (b.lastUpdatedMs || 0);
+        }
         if (state.albumSortBy === "name_asc") {
           return (a.name || "").localeCompare(b.name || "", "id");
         }
         if (state.albumSortBy === "most_items") {
           return (b.items || []).length - (a.items || []).length;
         }
-        const timeA = Number(a.lastUpdatedMs || 0);
-        const timeB = Number(b.lastUpdatedMs || 0);
-        if (state.albumSortBy === "oldest") {
-          return timeA - timeB;
-        }
-        return timeB - timeA;
+        return (b.lastUpdatedMs || 0) - (a.lastUpdatedMs || 0);
       });
-    }
 
-    function updateGlobalStats() {
+      // Hitung statistik total kegiatan, foto & video
       let totalPhotos = 0;
       let totalVideos = 0;
-
-      state.albums.forEach((album) => {
-        (album.items || []).forEach((item) => {
-          if (item.type === "video") totalVideos++;
-          else totalPhotos++;
-        });
+      list.forEach((album) => {
+        const items = album.items || [];
+        totalPhotos += items.filter((i) => i.type !== "video").length;
+        totalVideos += items.filter((i) => i.type === "video").length;
       });
 
-      els.statsSummaryBadge.textContent = `${totalPhotos} Foto • ${totalVideos} Video`;
-    }
-
-    function renderAlbums() {
-      updateGlobalStats();
-      const list = getFilteredAndSortedAlbums();
       els.albumCountBadge.textContent = `${list.length} Kegiatan`;
+      els.statsSummaryBadge.textContent = `${totalPhotos} Foto \u2022 ${totalVideos} Video`;
 
       if (list.length === 0) {
         els.albumsGrid.innerHTML = "";
@@ -1293,12 +1341,14 @@
           const items = album.items || [];
           const photoCount = items.filter((i) => i.type !== "video").length;
           const videoCount = items.filter((i) => i.type === "video").length;
-          const coverUrl =
-            album.coverUrl ||
-            (items[0] ? items[0].thumbnailUrl || items[0].url : "");
+          const firstItem = items[0] || null;
+          const coverId = firstItem && firstItem.id ? firstItem.id : "";
+          const coverUrl = firstItem
+            ? getPrimaryMediaThumb(firstItem, 600)
+            : album.coverUrl || "";
 
           const coverHtml = coverUrl
-            ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(album.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`
+            ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(album.name)}" referrerpolicy="no-referrer" onerror="handleMediaImgError(this, '${escapeHtml(coverId)}', 600)" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`
             : `<div class="w-full h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-600 bg-slate-100 dark:bg-slate-800/80">
                  <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
@@ -1493,7 +1543,7 @@
 
     function buildMediaCardHtml(item, idx) {
       const isVideo = item.type === "video";
-      const thumbUrl = item.thumbnailUrl || item.url || "";
+      const thumbUrl = getPrimaryMediaThumb(item, 600);
 
       return `
         <div
@@ -1503,6 +1553,8 @@
           <img
             src="${escapeHtml(thumbUrl)}"
             alt="${escapeHtml(item.name)}"
+            referrerpolicy="no-referrer"
+            onerror="handleMediaImgError(this, '${escapeHtml(item.id || "")}', 600)"
             loading="lazy"
             decoding="async"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -1720,28 +1772,64 @@
         const candidate = state.filteredMedia[targetIdx];
         if (candidate && candidate.type !== "video") {
           const preImg = new Image();
-          preImg.src = candidate.fullUrl || candidate.thumbnailUrl || candidate.url || "";
+          preImg.referrerPolicy = "no-referrer";
+          preImg.src = getPrimaryMediaThumb(candidate, 1920);
         }
       });
     }
 
     function openLightbox(index) {
-      if (!state.filteredMedia.length) return;
+      if (index < 0 || index >= state.filteredMedia.length) return;
       state.lightboxIndex = index;
-      resetZoomAndPan();
-      renderLightboxItem();
+      updateLightboxContent();
       els.lightboxModal.classList.remove("hidden");
       document.body.classList.add("overflow-hidden");
     }
 
-    function closeLightbox() {
-      stopSlideshow();
+    function updateLightboxContent() {
+      const total = state.filteredMedia.length;
+      const item = state.filteredMedia[state.lightboxIndex];
+      if (!item) return;
+
       resetZoomAndPan();
-      els.lightboxModal.classList.add("hidden");
-      document.body.classList.remove("overflow-hidden");
+
+      els.lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${total}`;
+      els.lightboxTitle.textContent = item.name || "Dokumentasi";
+
+      const isVideo = item.type === "video";
+      els.lightboxTypeBadge.textContent = isVideo ? "Video" : "Foto";
+
+      // Reset media sebelumnya
+      els.lightboxImage.classList.add("hidden");
+      els.lightboxImage.src = "";
+      els.lightboxVideoWrap.classList.add("hidden");
+      els.lightboxVideoFrame.classList.add("hidden");
       els.lightboxVideoFrame.src = "";
+      els.lightboxVideoTag.classList.add("hidden");
       els.lightboxVideoTag.pause();
       els.lightboxVideoTag.src = "";
+
+      if (isVideo) {
+        els.lightboxZoomControls.classList.add("hidden");
+        els.lightboxVideoWrap.classList.remove("hidden");
+
+        if (item.embedUrl || item.id) {
+          const embedSrc =
+            item.embedUrl || `https://drive.google.com/file/d/${encodeURIComponent(item.id)}/preview`;
+          els.lightboxVideoFrame.src = embedSrc;
+          els.lightboxVideoFrame.classList.remove("hidden");
+        } else if (item.fullUrl || item.url) {
+          els.lightboxVideoTag.src = item.fullUrl || item.url;
+          els.lightboxVideoTag.classList.remove("hidden");
+        }
+      } else {
+        els.lightboxZoomControls.classList.remove("hidden");
+        els.lightboxImage.dataset.fallbackStep = "";
+        els.lightboxImage.onerror = () => handleMediaImgError(els.lightboxImage, item.id || "", 1920);
+        els.lightboxImage.src = getPrimaryMediaThumb(item, 1920);
+        els.lightboxImage.classList.remove("hidden");
+        preloadAdjacentImages(state.lightboxIndex);
+      }
     }
 
     function navigateLightbox(step, fromSlideshow = false) {
@@ -1751,77 +1839,76 @@
       const total = state.filteredMedia.length;
       if (total <= 1) return;
       state.lightboxIndex = (state.lightboxIndex + step + total) % total;
-      resetZoomAndPan();
-      renderLightboxItem();
+      updateLightboxContent();
     }
 
-    function renderLightboxItem() {
-      const total = state.filteredMedia.length;
-      const item = state.filteredMedia[state.lightboxIndex];
-      if (!item) return;
-
-      const isVideo = item.type === "video";
-      els.lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${total}`;
-      els.lightboxTypeBadge.textContent = isVideo ? "Video" : "Foto";
-      els.lightboxTitle.textContent = item.name || "Dokumentasi";
-
-      // Reset tampilan sebelumnya
-      els.lightboxImage.classList.add("hidden");
-      els.lightboxVideoWrap.classList.add("hidden");
-      els.lightboxVideoFrame.classList.add("hidden");
-      els.lightboxVideoTag.classList.add("hidden");
-      els.lightboxZoomControls.classList.add("hidden");
+    function closeLightbox() {
+      stopSlideshow();
+      resetZoomAndPan();
+      els.lightboxModal.classList.add("hidden");
+      els.lightboxImage.src = "";
       els.lightboxVideoFrame.src = "";
       els.lightboxVideoTag.pause();
       els.lightboxVideoTag.src = "";
-
-      if (isVideo) {
-        els.lightboxVideoWrap.classList.remove("hidden");
-        const embedUrl =
-          item.embedUrl ||
-          (item.id ? `https://drive.google.com/file/d/${encodeURIComponent(item.id)}/preview` : "");
-
-        if (embedUrl) {
-          els.lightboxVideoFrame.src = embedUrl;
-          els.lightboxVideoFrame.classList.remove("hidden");
-        } else if (item.url) {
-          els.lightboxVideoTag.src = item.url;
-          els.lightboxVideoTag.classList.remove("hidden");
-        }
-      } else {
-        els.lightboxZoomControls.classList.remove("hidden");
-        els.lightboxImage.src = item.fullUrl || item.thumbnailUrl || item.url || "";
-        els.lightboxImage.classList.remove("hidden");
-        preloadAdjacentImages(state.lightboxIndex);
-      }
+      document.body.classList.remove("overflow-hidden");
     }
 
     // =========================================================================
-    // 10. MODAL LOGIN & PENGATURAN ADMIN + GENERATOR APPS SCRIPT
+    // 10. LOGIN ADMIN, PENGATURAN WEBSITE & GENERATOR GOOGLE APPS SCRIPT
     // =========================================================================
-    function openLoginModal(openSetupOnSuccess = false) {
-      state.openSetupAfterLogin = openSetupOnSuccess;
+    function openLoginModal() {
       els.loginError.classList.add("hidden");
-      els.loginUserInput.value = "";
-      els.loginPassInput.value = "";
+      els.loginForm.reset();
       els.loginModal.classList.remove("hidden");
-      els.loginUserInput.focus();
+      setTimeout(() => els.loginUserInput.focus(), 50);
     }
 
     function closeLoginModal() {
       els.loginModal.classList.add("hidden");
     }
 
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const username = els.loginUserInput.value.trim();
+      const password = els.loginPassInput.value;
+      const storedPass = getStorageItem(STORAGE_KEY_ADMIN_PASS) || DEFAULT_ADMIN_PASS;
+
+      if (username === DEFAULT_ADMIN_USER && password === storedPass) {
+        state.isAdmin = true;
+        setSessionItem(STORAGE_KEY_ADMIN_AUTH, "true");
+        closeLoginModal();
+        updateAdminUI();
+        showToast("Berhasil masuk sebagai Admin.");
+        if (state.openSetupAfterLogin) {
+          state.openSetupAfterLogin = false;
+          openSetupModal();
+        }
+      } else {
+        els.loginError.classList.remove("hidden");
+      }
+    }
+
+    function handleAdminLogout() {
+      state.isAdmin = false;
+      removeSessionItem(STORAGE_KEY_ADMIN_AUTH);
+      closeSetupModal();
+      updateAdminUI();
+      showToast("Admin berhasil logout.");
+    }
+
     function openSetupModal() {
       if (!state.isAdmin) {
-        openLoginModal(true);
+        state.openSetupAfterLogin = true;
+        openLoginModal();
         return;
       }
-      els.siteTitleInput.value = state.customTitle || "";
+
+      els.siteTitleInput.value = state.customTitle || state.rootName || "";
       els.newAdminPassInput.value = "";
       els.autoSyncToggle.checked = state.autoSync;
-      els.gasUrlInput.value = state.gasUrl || "";
-      updateScriptPreview();
+      els.gasUrlInput.value = state.gasUrl;
+
+      updateGasPreview();
       els.setupModal.classList.remove("hidden");
     }
 
@@ -1829,36 +1916,92 @@
       els.setupModal.classList.add("hidden");
     }
 
-    function extractFolderId(input) {
-      const trimmed = (input || "").trim();
-      if (!trimmed) return "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
+    function saveSiteSettings() {
+      const newTitle = els.siteTitleInput.value.trim();
+      const newPass = els.newAdminPassInput.value.trim();
+      const isAutoSync = els.autoSyncToggle.checked;
 
-      const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      state.customTitle = newTitle;
+      if (newTitle) {
+        setStorageItem(STORAGE_KEY_SITE_TITLE, newTitle);
+      } else {
+        removeStorageItem(STORAGE_KEY_SITE_TITLE);
+      }
+
+      if (newPass) {
+        setStorageItem(STORAGE_KEY_ADMIN_PASS, newPass);
+        els.newAdminPassInput.value = "";
+      }
+
+      state.autoSync = isAutoSync;
+      setStorageItem(STORAGE_KEY_AUTO_SYNC, String(isAutoSync));
+      if (isAutoSync) {
+        startAutoSync();
+      } else {
+        stopAutoSync();
+      }
+
+      updateConnectionUI();
+      showToast("Pengaturan website berhasil disimpan.");
+    }
+
+    function extractDriveFolderId(rawInput) {
+      const val = (rawInput || "").trim();
+      if (!val) return "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
+
+      const folderMatch = val.match(/\/folders\/([a-zA-Z0-9_-]+)/);
       if (folderMatch && folderMatch[1]) return folderMatch[1];
 
-      const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const idParamMatch = val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
 
-      if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) return trimmed;
-
+      if (/^[a-zA-Z0-9_-]{15,}$/.test(val)) return val;
       return "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
     }
 
     function generateGasCode(folderId) {
-      return `// =====================================================================
-// GOOGLE APPS SCRIPT - GALERI DOKUMENTASI KEGIATAN OTOMATIS
-// Mendukung Sub-Folder Kegiatan, Bagian (Hari 1/2), & Cache Server Cepat
-// =====================================================================
-const ROOT_FOLDER_ID = "${folderId}";
-const CACHE_TTL_SECONDS = 120; // Cache server 2 menit agar sangat ringan
+      return `const ROOT_FOLDER_ID = "${folderId}";
 
 function doGet(e) {
-  const forceRefresh = e && e.parameter && e.parameter.nocache === "1";
-  const cache = CacheService.getScriptCache();
-  const cacheKey = "galeri_drive_v1_" + ROOT_FOLDER_ID;
+  var cache = CacheService.getScriptCache();
 
-  if (!forceRefresh) {
-    const cached = cache.get(cacheKey);
+  // Jalur cadangan thumbnail terautentikasi untuk akun Workspace / Shared Drives
+  if (e && e.parameter && e.parameter.thumb) {
+    try {
+      var fileId = String(e.parameter.thumb).trim();
+      var thumbCacheKey = "th_" + fileId;
+      var cachedThumb = cache.get(thumbCacheKey);
+      if (cachedThumb) {
+        return ContentService.createTextOutput(JSON.stringify({ dataUrl: cachedThumb }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+
+      var targetFile = DriveApp.getFileById(fileId);
+      var thumbBlob = targetFile.getThumbnail();
+      if (!thumbBlob) {
+        thumbBlob = targetFile.getBlob();
+      }
+
+      var dataUrl = "data:" + thumbBlob.getContentType() + ";base64," + Utilities.base64Encode(thumbBlob.getBytes());
+      if (dataUrl.length < 95000) {
+        try {
+          cache.put(thumbCacheKey, dataUrl, 21600);
+        } catch (cErr) {}
+      }
+
+      return ContentService.createTextOutput(JSON.stringify({ dataUrl: dataUrl }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (thumbErr) {
+      return ContentService.createTextOutput(JSON.stringify({ error: thumbErr.message }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  var forceNoCache = e && e.parameter && e.parameter.nocache === "1";
+  var cacheKey = "galeri_drive_v1_" + ROOT_FOLDER_ID;
+
+  if (!forceNoCache) {
+    var cached = cache.get(cacheKey);
     if (cached) {
       return ContentService.createTextOutput(cached)
         .setMimeType(ContentService.MimeType.JSON);
@@ -1866,85 +2009,74 @@ function doGet(e) {
   }
 
   try {
-    const rootFolder = DriveApp.getFolderById(ROOT_FOLDER_ID);
-    const subFolders = rootFolder.getFolders();
-    const albums = [];
+    var rootFolder = DriveApp.getFolderById(ROOT_FOLDER_ID);
+    var subFolders = rootFolder.getFolders();
+    var albums = [];
 
     while (subFolders.hasNext()) {
-      const folder = subFolders.next();
-      const items = [];
+      var folder = subFolders.next();
+      var items = [];
 
-      // 1. Ambil file langsung di dalam folder kegiatan
-      collectMediaFiles(folder, "", items);
+      // Baca file langsung di dalam folder kegiatan
+      collectMediaFromFolder(folder, "", items);
 
-      // 2. Ambil file dari sub-folder di dalam kegiatan (misal: Hari 1, Hari 2)
-      const nestedFolders = folder.getFolders();
+      // Baca sub-folder di dalam kegiatan (misal: Hari 1, Hari 2, Sesi Pagi)
+      var nestedFolders = folder.getFolders();
       while (nestedFolders.hasNext()) {
-        const sub = nestedFolders.next();
-        collectMediaFiles(sub, sub.getName(), items);
+        var childFolder = nestedFolders.next();
+        collectMediaFromFolder(childFolder, childFolder.getName(), items);
       }
 
-      // Urutkan media berdasarkan nama file
-      items.sort(function(a, b) {
-        return a.name.localeCompare(b.name, undefined, { numeric: true });
-      });
-
-      const updatedDate = folder.getLastUpdated();
+      var updated = folder.getLastUpdated();
       albums.push({
         id: folder.getId(),
         name: folder.getName(),
         description: folder.getDescription() || "",
-        lastUpdated: Utilities.formatDate(updatedDate, "Asia/Jakarta", "dd MMM yyyy"),
-        lastUpdatedMs: updatedDate.getTime(),
-        year: Utilities.formatDate(updatedDate, "Asia/Jakarta", "yyyy"),
-        coverUrl: items.length > 0 ? items[0].thumbnailUrl : "",
+        lastUpdated: Utilities.formatDate(updated, Session.getScriptTimeZone(), "dd MMM yyyy"),
+        lastUpdatedMs: updated.getTime(),
         items: items
       });
     }
 
-    // Urutkan album dari yang terbaru diperbarui
     albums.sort(function(a, b) {
       return b.lastUpdatedMs - a.lastUpdatedMs;
     });
 
-    const payload = JSON.stringify({
+    var payload = JSON.stringify({
       rootName: rootFolder.getName(),
       albums: albums
     });
 
     try {
-      if (payload.length < 95000) {
-        cache.put(cacheKey, payload, CACHE_TTL_SECONDS);
-      }
+      cache.put(cacheKey, payload, 120);
     } catch (cacheErr) {}
 
     return ContentService.createTextOutput(payload)
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({
-      error: err.toString()
+      error: err.message
     })).setMimeType(ContentService.MimeType.JSON);
   }
 }
 
-function collectMediaFiles(folder, subFolderName, targetList) {
-  const files = folder.getFiles();
+function collectMediaFromFolder(folder, subFolderName, targetList) {
+  var files = folder.getFiles();
   while (files.hasNext()) {
-    const file = files.next();
-    const mime = file.getMimeType();
-    const isImage = mime.indexOf("image/") === 0;
-    const isVideo = mime.indexOf("video/") === 0;
-
+    var file = files.next();
+    var mime = file.getMimeType() || "";
+    var isImage = mime.indexOf("image/") === 0;
+    var isVideo = mime.indexOf("video/") === 0;
     if (!isImage && !isVideo) continue;
 
-    const id = file.getId();
+    var id = file.getId();
     targetList.push({
       id: id,
       name: file.getName(),
       type: isVideo ? "video" : "photo",
       subFolder: subFolderName,
-      thumbnailUrl: "https://drive.google.com/thumbnail?id=" + id + "&sz=w600",
-      fullUrl: "https://drive.google.com/thumbnail?id=" + id + "&sz=w1920",
+      thumbnailUrl: "https://lh3.googleusercontent.com/d/" + id + "=w600",
+      fullUrl: "https://lh3.googleusercontent.com/d/" + id + "=w1920",
       embedUrl: isVideo ? "https://drive.google.com/file/d/" + id + "/preview" : "",
       downloadUrl: "https://drive.google.com/uc?export=download&confirm=t&id=" + id
     });
@@ -1952,30 +2084,31 @@ function collectMediaFiles(folder, subFolderName, targetList) {
 }`;
     }
 
-    function updateScriptPreview() {
-      const folderId = extractFolderId(els.driveFolderInput.value);
+    function updateGasPreview() {
+      const folderId = extractDriveFolderId(els.driveFolderInput.value);
       els.detectedFolderId.textContent = folderId;
       els.gasCodePreview.textContent = generateGasCode(folderId);
     }
 
     function fallbackCopyText(text, successMsg) {
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
+      const tempArea = document.createElement("textarea");
+      tempArea.value = text;
+      tempArea.setAttribute("readonly", "");
+      tempArea.style.position = "fixed";
+      tempArea.style.opacity = "0";
+      document.body.appendChild(tempArea);
+      tempArea.select();
       try {
         document.execCommand("copy");
         showToast(successMsg);
       } catch {
-        showToast("Gagal menyalin otomatis. Silakan salin manual.");
+        showToast("Gagal menyalin otomatis. Silakan salin secara manual.");
       }
-      document.body.removeChild(textarea);
+      document.body.removeChild(tempArea);
     }
 
     function copyGasCode() {
-      const code = els.gasCodePreview.textContent;
+      const code = els.gasCodePreview.textContent || "";
       const successMsg = "Kode Google Apps Script berhasil disalin.";
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard
@@ -1990,275 +2123,261 @@ function collectMediaFiles(folder, subFolderName, targetList) {
     // =========================================================================
     // 11. EVENT LISTENERS
     // =========================================================================
-    // Header Actions
-    els.btnRefresh.addEventListener("click", () => loadGalleryData(true));
-    els.btnTheme.addEventListener("click", toggleTheme);
-
-    els.btnAdminAction.addEventListener("click", () => {
-      if (state.isAdmin) {
-        openSetupModal();
-      } else {
-        openLoginModal(true);
-      }
-    });
-
-    // Pencarian, Filter Tahun & Urutkan Album
-    els.searchAlbumInput.addEventListener("input", (e) => {
-      state.albumSearchQuery = e.target.value;
-      renderAlbums();
-    });
-
-    els.yearFilterSelect.addEventListener("change", (e) => {
-      state.albumYearFilter = e.target.value;
-      renderAlbums();
-    });
-
-    els.sortAlbumSelect.addEventListener("change", (e) => {
-      state.albumSortBy = e.target.value;
-      renderAlbums();
-    });
-
-    // Klik Kartu Album
-    els.albumsGrid.addEventListener("click", (e) => {
-      const card = e.target.closest("[data-album-id]");
-      if (card) {
-        openAlbumDetail(card.dataset.albumId);
-      }
-    });
-
-    // Detail View Actions
-    els.btnBackToAlbums.addEventListener("click", closeAlbumDetail);
-    els.btnShareAlbum.addEventListener("click", shareCurrentAlbum);
-
-    els.subFolderBar.addEventListener("click", (e) => {
-      const btn = e.target.closest(".subfolder-tab");
-      if (!btn) return;
-      state.selectedSubFolder = btn.dataset.subfolder || "all";
-      const album = state.albums.find((a) => a.id === state.selectedAlbumId);
-      if (album) {
-        renderSubFolderTabs(album);
-        renderMediaGrid();
-      }
-    });
-
-    els.filterTabs.addEventListener("click", (e) => {
-      const btn = e.target.closest(".filter-tab");
-      if (!btn) return;
-      state.mediaFilter = btn.dataset.filter || "all";
-      updateFilterTabsUI();
-      renderMediaGrid();
-    });
-
-    els.searchMediaInput.addEventListener("input", (e) => {
-      state.mediaSearchQuery = e.target.value;
-      renderMediaGrid();
-    });
-
-    // Klik Media Grid (Unduh Langsung atau Buka Lightbox)
-    els.mediaGrid.addEventListener("click", (e) => {
-      const dlBtn = e.target.closest(".btn-card-download");
-      if (dlBtn) {
-        e.stopPropagation();
-        const dlIdx = Number(dlBtn.dataset.downloadIndex);
-        if (!isNaN(dlIdx) && state.filteredMedia[dlIdx]) {
-          downloadMediaItem(state.filteredMedia[dlIdx]);
+    function initEventListeners() {
+      // Header Actions
+      els.btnRefresh.addEventListener("click", () => {
+        if (!state.gasUrl) {
+          showToast("Silakan hubungkan URL Google Apps Script melalui Login Admin.");
+          return;
         }
-        return;
-      }
+        fetchDriveData(true, false);
+      });
 
-      const card = e.target.closest("[data-media-index]");
-      if (card) {
-        const idx = Number(card.dataset.mediaIndex);
-        if (!isNaN(idx)) {
-          openLightbox(idx);
-        }
-      }
-    });
+      els.btnTheme.addEventListener("click", toggleTheme);
 
-    // Lightbox Controls
-    els.btnCloseLightbox.addEventListener("click", closeLightbox);
-    els.btnPrevMedia.addEventListener("click", () => navigateLightbox(-1));
-    els.btnNextMedia.addEventListener("click", () => navigateLightbox(1));
-    els.btnZoomIn.addEventListener("click", () => changeZoom(0.5));
-    els.btnZoomOut.addEventListener("click", () => changeZoom(-0.5));
-    els.btnSlideshow.addEventListener("click", toggleSlideshow);
-
-    els.btnDownloadMedia.addEventListener("click", () => {
-      const currentItem = state.filteredMedia[state.lightboxIndex];
-      downloadMediaItem(currentItem);
-    });
-
-    // Double click foto untuk zoom 2x / reset 1x
-    els.lightboxImage.addEventListener("dblclick", (e) => {
-      e.stopPropagation();
-      if (state.zoomScale > 1) {
-        resetZoomAndPan();
-      } else {
-        state.zoomScale = 2;
-        applyZoomTransform();
-      }
-    });
-
-    // Geser foto saat di-zoom
-    els.lightboxImage.addEventListener("mousedown", (e) => {
-      if (state.zoomScale <= 1) return;
-      e.preventDefault();
-      state.isPanning = true;
-      state.panStartX = e.clientX - state.panX;
-      state.panStartY = e.clientY - state.panY;
-      els.lightboxImage.classList.add("cursor-grabbing");
-    });
-
-    window.addEventListener("mousemove", (e) => {
-      if (!state.isPanning) return;
-      state.panX = e.clientX - state.panStartX;
-      state.panY = e.clientY - state.panStartY;
-      applyZoomTransform();
-    });
-
-    window.addEventListener("mouseup", () => {
-      if (!state.isPanning) return;
-      state.isPanning = false;
-      els.lightboxImage.classList.remove("cursor-grabbing");
-    });
-
-    // Tutup lightbox jika klik area latar gelap
-    els.lightboxStage.addEventListener("click", (e) => {
-      if (e.target === els.lightboxStage) {
-        closeLightbox();
-      }
-    });
-
-    // Navigasi Swipe Layar Sentuh di Lightbox
-    els.lightboxStage.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches.length === 1) {
-          state.touchStartX = e.touches[0].clientX;
-        }
-      },
-      { passive: true }
-    );
-
-    els.lightboxStage.addEventListener(
-      "touchend",
-      (e) => {
-        if (state.zoomScale > 1 || e.changedTouches.length !== 1) return;
-        const deltaX = e.changedTouches[0].clientX - state.touchStartX;
-        if (Math.abs(deltaX) > 45) {
-          navigateLightbox(deltaX < 0 ? 1 : -1);
-        }
-      },
-      { passive: true }
-    );
-
-    // Navigasi Keyboard Lightbox
-    document.addEventListener("keydown", (e) => {
-      if (els.lightboxModal.classList.contains("hidden")) return;
-      if (e.key === "Escape") closeLightbox();
-      if (e.key === "ArrowLeft") navigateLightbox(-1);
-      if (e.key === "ArrowRight") navigateLightbox(1);
-      if (e.key === "+" || e.key === "=") changeZoom(0.5);
-      if (e.key === "-") changeZoom(-0.5);
-    });
-
-    // Login Admin Modal
-    els.btnCloseLogin.addEventListener("click", closeLoginModal);
-    els.loginModal.addEventListener("click", (e) => {
-      if (e.target === els.loginModal) closeLoginModal();
-    });
-
-    els.loginForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const inputUser = els.loginUserInput.value.trim();
-      const inputPass = els.loginPassInput.value;
-      const savedPass = getStorageItem(STORAGE_KEY_ADMIN_PASS) || DEFAULT_ADMIN_PASS;
-
-      if (inputUser === DEFAULT_ADMIN_USER && inputPass === savedPass) {
-        state.isAdmin = true;
-        setSessionItem(STORAGE_KEY_ADMIN_AUTH, "true");
-        updateAdminUI();
-        closeLoginModal();
-        showToast("Berhasil masuk sebagai Admin.");
-        if (state.openSetupAfterLogin) {
+      els.btnAdminAction.addEventListener("click", () => {
+        if (state.isAdmin) {
           openSetupModal();
+        } else {
+          state.openSetupAfterLogin = true;
+          openLoginModal();
         }
-      } else {
-        els.loginError.classList.remove("hidden");
-      }
-    });
+      });
 
-    // Pengaturan Admin & Koneksi GAS
-    els.btnCloseSetup.addEventListener("click", closeSetupModal);
-    els.setupModal.addEventListener("click", (e) => {
-      if (e.target === els.setupModal) closeSetupModal();
-    });
+      // Albums Search, Year Filter & Sort
+      els.searchAlbumInput.addEventListener("input", (e) => {
+        state.albumSearchQuery = e.target.value;
+        renderAlbums();
+      });
 
-    els.btnAdminLogout.addEventListener("click", () => {
-      state.isAdmin = false;
-      removeSessionItem(STORAGE_KEY_ADMIN_AUTH);
+      els.yearFilterSelect.addEventListener("change", (e) => {
+        state.albumYearFilter = e.target.value;
+        renderAlbums();
+      });
+
+      els.sortAlbumSelect.addEventListener("change", (e) => {
+        state.albumSortBy = e.target.value;
+        renderAlbums();
+      });
+
+      // Klik Kartu Album
+      els.albumsGrid.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-album-id]");
+        if (card) {
+          openAlbumDetail(card.dataset.albumId, true);
+        }
+      });
+
+      // Detail View Navigation & Share
+      els.btnBackToAlbums.addEventListener("click", closeAlbumDetail);
+      els.btnShareAlbum.addEventListener("click", shareCurrentAlbum);
+
+      // Sub-Folder Tabs
+      els.subFolderBar.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-subfolder]");
+        if (!btn) return;
+        state.selectedSubFolder = btn.dataset.subfolder;
+        const album = state.albums.find((a) => a.id === state.selectedAlbumId);
+        if (album) {
+          renderSubFolderTabs(album);
+          renderMediaGrid();
+        }
+      });
+
+      // Media Filter Tabs & Search
+      els.filterTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-filter]");
+        if (!btn) return;
+        state.mediaFilter = btn.dataset.filter;
+        updateFilterTabsUI();
+        renderMediaGrid();
+      });
+
+      els.searchMediaInput.addEventListener("input", (e) => {
+        state.mediaSearchQuery = e.target.value;
+        renderMediaGrid();
+      });
+
+      // Klik Kartu Media atau Tombol Unduh di Kartu
+      els.mediaGrid.addEventListener("click", (e) => {
+        const downloadBtn = e.target.closest("[data-download-index]");
+        if (downloadBtn) {
+          e.stopPropagation();
+          const idx = Number(downloadBtn.dataset.downloadIndex);
+          downloadMediaItem(state.filteredMedia[idx]);
+          return;
+        }
+
+        const card = e.target.closest("[data-media-index]");
+        if (card) {
+          openLightbox(Number(card.dataset.mediaIndex));
+        }
+      });
+
+      // Lightbox Controls
+      els.btnCloseLightbox.addEventListener("click", closeLightbox);
+      els.btnPrevMedia.addEventListener("click", () => navigateLightbox(-1));
+      els.btnNextMedia.addEventListener("click", () => navigateLightbox(1));
+      els.btnZoomIn.addEventListener("click", () => changeZoom(0.5));
+      els.btnZoomOut.addEventListener("click", () => changeZoom(-0.5));
+      els.btnSlideshow.addEventListener("click", toggleSlideshow);
+      els.btnDownloadMedia.addEventListener("click", () => {
+        downloadMediaItem(state.filteredMedia[state.lightboxIndex]);
+      });
+
+      // Klik Ganda Foto untuk Zoom
+      els.lightboxImage.addEventListener("dblclick", () => {
+        if (state.zoomScale > 1) {
+          resetZoomAndPan();
+        } else {
+          changeZoom(1);
+        }
+      });
+
+      // Geser (Pan) Foto Saat Diperbesar
+      els.lightboxImage.addEventListener("mousedown", (e) => {
+        if (state.zoomScale <= 1) return;
+        e.preventDefault();
+        state.isPanning = true;
+        state.panStartX = e.clientX - state.panX;
+        state.panStartY = e.clientY - state.panY;
+        els.lightboxImage.classList.remove("cursor-grab");
+        els.lightboxImage.classList.add("cursor-grabbing");
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!state.isPanning) return;
+        state.panX = e.clientX - state.panStartX;
+        state.panY = e.clientY - state.panStartY;
+        applyZoomTransform();
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (!state.isPanning) return;
+        state.isPanning = false;
+        if (state.zoomScale > 1) {
+          els.lightboxImage.classList.remove("cursor-grabbing");
+          els.lightboxImage.classList.add("cursor-grab");
+        }
+      });
+
+      // Swipe Layar Sentuh di Lightbox
+      els.lightboxStage.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            state.touchStartX = e.touches[0].clientX;
+          }
+        },
+        { passive: true }
+      );
+
+      els.lightboxStage.addEventListener(
+        "touchend",
+        (e) => {
+          if (state.zoomScale > 1 || e.changedTouches.length !== 1) return;
+          const diffX = e.changedTouches[0].clientX - state.touchStartX;
+          if (Math.abs(diffX) > 45) {
+            navigateLightbox(diffX < 0 ? 1 : -1);
+          }
+        },
+        { passive: true }
+      );
+
+      // Tutup Lightbox saat klik area gelap di luar konten
+      els.lightboxStage.addEventListener("click", (e) => {
+        if (e.target === els.lightboxStage) {
+          closeLightbox();
+        }
+      });
+
+      // Keyboard Shortcuts untuk Lightbox & Modal
+      window.addEventListener("keydown", (e) => {
+        if (!els.lightboxModal.classList.contains("hidden")) {
+          if (e.key === "Escape") closeLightbox();
+          if (e.key === "ArrowLeft") navigateLightbox(-1);
+          if (e.key === "ArrowRight") navigateLightbox(1);
+          if (e.key === "+" || e.key === "=") changeZoom(0.5);
+          if (e.key === "-") changeZoom(-0.5);
+          return;
+        }
+
+        if (e.key === "Escape") {
+          if (!els.loginModal.classList.contains("hidden")) closeLoginModal();
+          if (!els.setupModal.classList.contains("hidden")) closeSetupModal();
+        }
+      });
+
+      // Login Modal Events
+      els.btnCloseLogin.addEventListener("click", closeLoginModal);
+      els.loginForm.addEventListener("submit", handleLoginSubmit);
+      els.loginModal.addEventListener("click", (e) => {
+        if (e.target === els.loginModal) closeLoginModal();
+      });
+
+      // Setup Modal (Admin) Events
+      els.btnCloseSetup.addEventListener("click", closeSetupModal);
+      els.btnAdminLogout.addEventListener("click", handleAdminLogout);
+      els.btnSaveSiteSettings.addEventListener("click", saveSiteSettings);
+      els.setupModal.addEventListener("click", (e) => {
+        if (e.target === els.setupModal) closeSetupModal();
+      });
+
+      els.btnConnectGas.addEventListener("click", () => {
+        const urlVal = els.gasUrlInput.value.trim();
+        if (!urlVal) {
+          showToast("Masukkan URL Web App Google Apps Script terlebih dahulu.");
+          return;
+        }
+        state.gasUrl = urlVal;
+        setStorageItem(STORAGE_KEY_URL, urlVal);
+        closeSetupModal();
+        startAutoSync();
+        fetchDriveData(true, false);
+      });
+
+      els.driveFolderInput.addEventListener("input", updateGasPreview);
+      els.btnCopyGasCode.addEventListener("click", copyGasCode);
+
+      // Sinkronisasi otomatis saat kembali membuka tab browser
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && state.autoSync && state.gasUrl) {
+          fetchDriveData(false, true);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 12. INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    function initApp() {
+      initTheme();
       updateAdminUI();
-      closeSetupModal();
-      showToast("Anda telah logout dari mode Admin.");
-    });
+      initEventListeners();
 
-    els.btnSaveSiteSettings.addEventListener("click", () => {
-      const newTitle = els.siteTitleInput.value.trim();
-      const newPass = els.newAdminPassInput.value.trim();
-      const autoSyncEnabled = els.autoSyncToggle.checked;
+      // Pastikan kolom pencarian selalu bersih dari autofill browser
+      els.searchAlbumInput.value = "";
+      els.searchMediaInput.value = "";
 
-      state.customTitle = newTitle;
-      if (newTitle) {
-        setStorageItem(STORAGE_KEY_SITE_TITLE, newTitle);
+      if (state.gasUrl) {
+        const cached = loadCachedData();
+        if (cached) {
+          applyDrivePayload(cached, { silent: true });
+          checkDeepLink();
+          fetchDriveData(false, true);
+        } else {
+          fetchDriveData(false, false).then(() => {
+            checkDeepLink();
+          });
+        }
+        startAutoSync();
       } else {
-        removeStorageItem(STORAGE_KEY_SITE_TITLE);
+        populateYearFilter();
+        renderAlbums();
       }
+    }
 
-      if (newPass) {
-        setStorageItem(STORAGE_KEY_ADMIN_PASS, newPass);
-        els.newAdminPassInput.value = "";
-      }
-
-      state.autoSync = autoSyncEnabled;
-      setStorageItem(STORAGE_KEY_AUTO_SYNC, String(autoSyncEnabled));
-      setupAutoSync();
-      updateConnectionUI();
-      showToast("Pengaturan website berhasil disimpan.");
-    });
-
-    els.btnConnectGas.addEventListener("click", () => {
-      const url = els.gasUrlInput.value.trim();
-      if (!url) {
-        showToast("Masukkan URL Web App Google Apps Script terlebih dahulu.");
-        return;
-      }
-      state.gasUrl = url;
-      setStorageItem(STORAGE_KEY_URL, url);
-      closeSetupModal();
-      loadGalleryData(true);
-    });
-
-    els.driveFolderInput.addEventListener("input", updateScriptPreview);
-    els.btnCopyGasCode.addEventListener("click", copyGasCode);
-
-    // Sinkronisasi otomatis saat tab browser kembali aktif
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && state.autoSync && state.gasUrl) {
-        silentSyncGallery();
-      }
-    });
-
-    // =========================================================================
-    // 12. INISIALISASI SAAT HALAMAN DIMUAT
-    // =========================================================================
-    els.searchAlbumInput.value = "";
-    state.albumSearchQuery = "";
-    els.searchMediaInput.value = "";
-    state.mediaSearchQuery = "";
-    initTheme();
-    updateAdminUI();
-    updateScriptPreview();
-    loadGalleryData();
+    initApp();
   </script>
 </body>
 </html>
