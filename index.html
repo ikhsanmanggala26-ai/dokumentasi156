@@ -807,11 +807,11 @@
 
           <!-- Langkah Singkat Deployment -->
           <ol class="text-xs text-slate-600 dark:text-slate-400 space-y-1 list-decimal list-inside bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-            <li>Buka <strong>script.google.com</strong> lalu buat <strong>New Project</strong>.</li>
+            <li>Buka <strong>script.google.com</strong> lalu buat <strong>New Project</strong> (atau buka project lama Anda).</li>
             <li>Hapus kode bawaan, tempel kode di atas, lalu klik <strong>Save</strong>.</li>
-            <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong>.</li>
+            <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (jika memperbarui project lama: <strong>Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</strong>).</li>
             <li>Atur <em>Execute as</em>: <strong>Me</strong>, dan <em>Who has access</em>: <strong>Anyone</strong>, lalu klik <strong>Deploy</strong>.</li>
-            <li>Salin <strong>Web App URL</strong> dan tempel pada kolom di Bagian 2 di atas.</li>
+            <li>Salin <strong>Web App URL</strong> dan tempel pada kolom di Bagian 2 di atas agar pengaturan ceklist folder berlaku di semua perangkat.</li>
           </ol>
         </div>
 
@@ -1310,6 +1310,11 @@
         gasUrl: state.gasUrl,
         rootName: state.rootName,
         albums: state.albums,
+        config: {
+          hiddenFolderIds: state.hiddenFolderIds,
+          customCovers: state.customCovers,
+          customTitle: state.customTitle
+        },
         savedAt: Date.now()
       };
       setStorageItem(STORAGE_KEY_DATA_CACHE, JSON.stringify(payload));
@@ -1324,6 +1329,17 @@
         if (parsed && parsed.gasUrl === state.gasUrl && Array.isArray(parsed.albums)) {
           state.rootName = parsed.rootName || "Dokumentasi Kegiatan";
           state.albums = parsed.albums;
+          if (parsed.config && typeof parsed.config === "object") {
+            if (Array.isArray(parsed.config.hiddenFolderIds)) {
+              state.hiddenFolderIds = parsed.config.hiddenFolderIds;
+            }
+            if (parsed.config.customCovers && typeof parsed.config.customCovers === "object") {
+              state.customCovers = parsed.config.customCovers;
+            }
+            if (typeof parsed.config.customTitle === "string") {
+              state.customTitle = parsed.config.customTitle;
+            }
+          }
           state.isConnected = true;
           updateHeaderStatus();
           populateYearFilter();
@@ -1381,12 +1397,39 @@
         }
 
         const nextAlbums = Array.isArray(data.albums) ? data.albums : [];
-        const prevSignature = JSON.stringify(
-          state.albums.map((a) => ({ id: a.id, name: a.name, count: (a.items || []).length, upd: a.lastUpdatedMs }))
-        );
-        const nextSignature = JSON.stringify(
-          nextAlbums.map((a) => ({ id: a.id, name: a.name, count: (a.items || []).length, upd: a.lastUpdatedMs }))
-        );
+        const prevSignature = JSON.stringify({
+          albums: state.albums.map((a) => ({ id: a.id, name: a.name, count: (a.items || []).length, upd: a.lastUpdatedMs })),
+          hidden: state.hiddenFolderIds,
+          covers: state.customCovers,
+          title: state.customTitle
+        });
+
+        // Terapkan pengaturan global dari server jika tersedia (agar semua perangkat seragam)
+        if (data.config && typeof data.config === "object") {
+          if (Array.isArray(data.config.hiddenFolderIds)) {
+            state.hiddenFolderIds = data.config.hiddenFolderIds;
+            saveHiddenFolders();
+          }
+          if (
+            data.config.customCovers &&
+            typeof data.config.customCovers === "object" &&
+            !Array.isArray(data.config.customCovers)
+          ) {
+            state.customCovers = data.config.customCovers;
+            saveCustomCovers();
+          }
+          if (typeof data.config.customTitle === "string") {
+            state.customTitle = data.config.customTitle;
+            setStorageItem(STORAGE_KEY_SITE_TITLE, state.customTitle);
+          }
+        }
+
+        const nextSignature = JSON.stringify({
+          albums: nextAlbums.map((a) => ({ id: a.id, name: a.name, count: (a.items || []).length, upd: a.lastUpdatedMs })),
+          hidden: state.hiddenFolderIds,
+          covers: state.customCovers,
+          title: state.customTitle
+        });
 
         state.rootName = data.rootName || "Dokumentasi Kegiatan";
         state.albums = nextAlbums;
@@ -1464,6 +1507,51 @@
     // =========================================================================
     // 7. PENGATURAN HIDDEN FOLDER & THUMBNAIL SAMPUL (ADMIN)
     // =========================================================================
+    let remoteConfigSaveSeq = 0;
+    async function saveRemoteConfig(successMessage = "Pengaturan folder tersimpan untuk semua perangkat.") {
+      saveCachedGallery();
+      if (!state.gasUrl) {
+        if (successMessage) showToast(successMessage);
+        return;
+      }
+
+      const seq = ++remoteConfigSaveSeq;
+      const configPayload = {
+        hiddenFolderIds: Array.isArray(state.hiddenFolderIds) ? state.hiddenFolderIds : [],
+        customCovers: state.customCovers && typeof state.customCovers === "object" ? state.customCovers : {},
+        customTitle: state.customTitle || ""
+      };
+      const serialized = JSON.stringify(configPayload);
+
+      try {
+        let res;
+        if (serialized.length < 5500) {
+          const sep = state.gasUrl.includes("?") ? "&" : "?";
+          const saveUrl = `${state.gasUrl}${sep}action=saveConfig&data=${encodeURIComponent(serialized)}&_t=${Date.now()}`;
+          res = await fetch(saveUrl, { method: "GET" });
+        } else {
+          res = await fetch(state.gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "saveConfig", data: configPayload })
+          });
+        }
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const result = await res.json();
+        if (seq !== remoteConfigSaveSeq) return;
+
+        if (result && result.ok) {
+          if (successMessage) showToast(successMessage);
+        } else {
+          showToast("Tersimpan di browser ini. Perbarui deployment Apps Script agar berlaku di semua perangkat.");
+        }
+      } catch (err) {
+        if (seq !== remoteConfigSaveSeq) return;
+        showToast("Tersimpan di browser ini. Perbarui deployment Apps Script agar berlaku di semua perangkat.");
+      }
+    }
+
     function refreshGalleryAfterVisibilityChange() {
       populateYearFilter();
       if (state.selectedAlbumId) {
@@ -1588,6 +1676,7 @@
           saveHiddenFolders();
           renderFolderVisibilityList();
           refreshGalleryAfterVisibilityChange();
+          saveRemoteConfig("Tampilan folder diperbarui & tersinkron ke semua perangkat.");
         });
       });
 
@@ -1612,7 +1701,7 @@
           saveCustomCovers();
           renderFolderVisibilityList();
           renderAlbums();
-          showToast("Thumbnail sampul diperbarui.");
+          saveRemoteConfig("Thumbnail sampul diperbarui untuk semua perangkat.");
         });
       });
 
@@ -1636,7 +1725,7 @@
           saveCustomCovers();
           renderFolderVisibilityList();
           renderAlbums();
-          showToast("Thumbnail sampul dari link Drive berhasil dipasang.");
+          saveRemoteConfig("Thumbnail sampul dari link Drive dipasang untuk semua perangkat.");
         });
       });
     }
@@ -2415,7 +2504,7 @@
       }
 
       updateHeaderStatus();
-      showToast("Pengaturan website berhasil disimpan.");
+      saveRemoteConfig("Pengaturan website berhasil disimpan untuk semua perangkat.");
     }
 
     function connectGasEndpoint(customSuccessToast = "") {
@@ -2444,6 +2533,7 @@
       const cleanId = folderId || "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
       return `const ROOT_FOLDER_ID = "${cleanId}";
 const CACHE_TTL_SECONDS = 120;
+const CONFIG_PROP_PREFIX = "GALERI_CFG_CHUNK_";
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
@@ -2453,7 +2543,47 @@ function doGet(e) {
     return serveThumbnailProxy(params.thumb, params.sz || "600");
   }
 
-  const noCache = params.nocache === "1";
+  // Simpan pengaturan admin (hidden folder, sampul, judul) agar berlaku di semua perangkat
+  if (params.action === "saveConfig" && params.data) {
+    try {
+      const parsed = JSON.parse(params.data);
+      const saved = writeSavedConfig(parsed);
+      CacheService.getScriptCache().remove("galeri_v2_" + ROOT_FOLDER_ID);
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: true, config: saved })
+      ).setMimeType(ContentService.MimeType.JSON);
+    } catch (cfgErr) {
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: false, error: cfgErr.message })
+      ).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  return buildGalleryResponse(params.nocache === "1");
+}
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) || "{}";
+    const body = JSON.parse(raw);
+    if (body && body.action === "saveConfig" && body.data) {
+      const saved = writeSavedConfig(body.data);
+      CacheService.getScriptCache().remove("galeri_v2_" + ROOT_FOLDER_ID);
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: true, config: saved })
+      ).setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(
+      JSON.stringify({ ok: false, error: "Aksi tidak dikenali" })
+    ).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(
+      JSON.stringify({ ok: false, error: err.message })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function buildGalleryResponse(noCache) {
   const cache = CacheService.getScriptCache();
   const cacheKey = "galeri_v2_" + ROOT_FOLDER_ID;
 
@@ -2518,7 +2648,8 @@ function doGet(e) {
 
     const payload = JSON.stringify({
       rootName: rootFolder.getName(),
-      albums: albums
+      albums: albums,
+      config: readSavedConfig()
     });
 
     try {
@@ -2533,6 +2664,43 @@ function doGet(e) {
       JSON.stringify({ error: err.message })
     ).setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+function readSavedConfig() {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const count = Number(props.getProperty(CONFIG_PROP_PREFIX + "COUNT") || "0");
+    if (!count) return null;
+    let raw = "";
+    for (let i = 0; i < count; i++) {
+      raw += props.getProperty(CONFIG_PROP_PREFIX + i) || "";
+    }
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeSavedConfig(cfg) {
+  const cleanCfg = {
+    hiddenFolderIds: Array.isArray(cfg.hiddenFolderIds) ? cfg.hiddenFolderIds : [],
+    customCovers: cfg.customCovers && typeof cfg.customCovers === "object" ? cfg.customCovers : {},
+    customTitle: typeof cfg.customTitle === "string" ? cfg.customTitle : ""
+  };
+  const raw = JSON.stringify(cleanCfg);
+  const chunkSize = 8000;
+  const totalChunks = Math.max(1, Math.ceil(raw.length / chunkSize));
+  const props = PropertiesService.getScriptProperties();
+  const prevCount = Number(props.getProperty(CONFIG_PROP_PREFIX + "COUNT") || "0");
+
+  for (let i = 0; i < totalChunks; i++) {
+    props.setProperty(CONFIG_PROP_PREFIX + i, raw.slice(i * chunkSize, (i + 1) * chunkSize));
+  }
+  for (let j = totalChunks; j < prevCount; j++) {
+    props.deleteProperty(CONFIG_PROP_PREFIX + j);
+  }
+  props.setProperty(CONFIG_PROP_PREFIX + "COUNT", String(totalChunks));
+  return cleanCfg;
 }
 
 function collectMediaFiles(folder, subFolderName, targetList) {
@@ -2910,7 +3078,7 @@ function serveThumbnailProxy(fileId, size) {
           saveHiddenFolders();
           renderFolderVisibilityList();
           refreshGalleryAfterVisibilityChange();
-          showToast("Semua folder ditampilkan.");
+          saveRemoteConfig("Semua folder ditampilkan untuk semua perangkat.");
         });
       }
 
@@ -2920,7 +3088,7 @@ function serveThumbnailProxy(fileId, size) {
           saveHiddenFolders();
           renderFolderVisibilityList();
           refreshGalleryAfterVisibilityChange();
-          showToast("Semua folder disembunyikan.");
+          saveRemoteConfig("Semua folder disembunyikan untuk semua perangkat.");
         });
       }
 
