@@ -977,6 +977,7 @@
       autoSyncTimer: null,
       isSyncing: false,
       pendingNotifyToast: null,
+      overrideFolderId: getStorageItem("galeri_drive_override_folder_id") || "",
       rootName: "Dokumentasi Kegiatan",
       albums: [],
       hiddenFolderIds: loadHiddenFolders(),
@@ -1382,9 +1383,16 @@
 
       try {
         let fetchUrl = state.gasUrl;
+        const queryParams = [];
         if (forceRefresh) {
+          queryParams.push("nocache=1", `_t=${Date.now()}`);
+        }
+        if (state.overrideFolderId) {
+          queryParams.push(`folderId=${encodeURIComponent(state.overrideFolderId)}`);
+        }
+        if (queryParams.length > 0) {
           const sep = fetchUrl.includes("?") ? "&" : "?";
-          fetchUrl = `${fetchUrl}${sep}nocache=1&_t=${Date.now()}`;
+          fetchUrl = `${fetchUrl}${sep}${queryParams.join("&")}`;
         }
 
         const response = await fetch(fetchUrl, { method: "GET" });
@@ -1421,6 +1429,10 @@
           if (typeof data.config.customTitle === "string") {
             state.customTitle = data.config.customTitle;
             setStorageItem(STORAGE_KEY_SITE_TITLE, state.customTitle);
+          }
+          if (typeof data.config.rootFolderId === "string" && data.config.rootFolderId) {
+            state.overrideFolderId = data.config.rootFolderId;
+            setStorageItem("galeri_drive_override_folder_id", state.overrideFolderId);
           }
         }
 
@@ -1475,7 +1487,11 @@
         if (!silent || hadPendingNotify) {
           state.isConnected = hasExistingAlbums;
           updateHeaderStatus();
-          showToast(`Gagal sinkronisasi Drive: ${err.message}`);
+          if ((err.message || "").includes("MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA")) {
+            showToast("ID Folder di script.google.com belum diperbarui. Klik 'Salin Kode Script', tempel di script.google.com lalu Deploy.");
+          } else {
+            showToast(`Gagal sinkronisasi Drive: ${err.message}`);
+          }
           if (!hasExistingAlbums) {
             renderAlbums();
           }
@@ -1519,7 +1535,8 @@
       const configPayload = {
         hiddenFolderIds: Array.isArray(state.hiddenFolderIds) ? state.hiddenFolderIds : [],
         customCovers: state.customCovers && typeof state.customCovers === "object" ? state.customCovers : {},
-        customTitle: state.customTitle || ""
+        customTitle: state.customTitle || "",
+        rootFolderId: state.overrideFolderId || ""
       };
       const serialized = JSON.stringify(configPayload);
 
@@ -2530,8 +2547,8 @@
     // 12. GENERATOR KODE GOOGLE APPS SCRIPT
     // =========================================================================
     function generateGasScript(folderId) {
-      const cleanId = folderId || "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
-      return `const ROOT_FOLDER_ID = "${cleanId}";
+      const safeId = folderId || "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA";
+      return `const ROOT_FOLDER_ID = "${safeId}";
 const CACHE_TTL_SECONDS = 120;
 const CONFIG_PROP_PREFIX = "GALERI_CFG_CHUNK_";
 
@@ -2543,12 +2560,13 @@ function doGet(e) {
     return serveThumbnailProxy(params.thumb, params.sz || "600");
   }
 
-  // Simpan pengaturan admin (hidden folder, sampul, judul) agar berlaku di semua perangkat
+  // Simpan pengaturan admin (hidden folder, sampul, judul, folder utama) agar berlaku di semua perangkat
   if (params.action === "saveConfig" && params.data) {
     try {
       const parsed = JSON.parse(params.data);
       const saved = writeSavedConfig(parsed);
-      CacheService.getScriptCache().remove("galeri_v2_" + ROOT_FOLDER_ID);
+      const activeId = getActiveRootFolderId(params);
+      CacheService.getScriptCache().remove("galeri_v2_" + activeId);
       return ContentService.createTextOutput(
         JSON.stringify({ ok: true, config: saved })
       ).setMimeType(ContentService.MimeType.JSON);
@@ -2559,7 +2577,7 @@ function doGet(e) {
     }
   }
 
-  return buildGalleryResponse(params.nocache === "1");
+  return buildGalleryResponse(params.nocache === "1", params);
 }
 
 function doPost(e) {
@@ -2568,7 +2586,8 @@ function doPost(e) {
     const body = JSON.parse(raw);
     if (body && body.action === "saveConfig" && body.data) {
       const saved = writeSavedConfig(body.data);
-      CacheService.getScriptCache().remove("galeri_v2_" + ROOT_FOLDER_ID);
+      const activeId = getActiveRootFolderId({});
+      CacheService.getScriptCache().remove("galeri_v2_" + activeId);
       return ContentService.createTextOutput(
         JSON.stringify({ ok: true, config: saved })
       ).setMimeType(ContentService.MimeType.JSON);
@@ -2583,9 +2602,23 @@ function doPost(e) {
   }
 }
 
-function buildGalleryResponse(noCache) {
+function getActiveRootFolderId(params) {
+  if (params && params.folderId) return params.folderId;
+  const saved = readSavedConfig();
+  if (saved && saved.rootFolderId) return saved.rootFolderId;
+  return ROOT_FOLDER_ID;
+}
+
+function buildGalleryResponse(noCache, params) {
+  const activeRootId = getActiveRootFolderId(params);
+  if (!activeRootId || activeRootId === "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA") {
+    return ContentService.createTextOutput(
+      JSON.stringify({ error: "MASUKKAN_ID_FOLDER_GOOGLE_DRIVE_ANDA" })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+
   const cache = CacheService.getScriptCache();
-  const cacheKey = "galeri_v2_" + ROOT_FOLDER_ID;
+  const cacheKey = "galeri_v2_" + activeRootId;
 
   if (!noCache) {
     const cachedJson = cache.get(cacheKey);
@@ -2595,7 +2628,7 @@ function buildGalleryResponse(noCache) {
   }
 
   try {
-    const rootFolder = DriveApp.getFolderById(ROOT_FOLDER_ID);
+    const rootFolder = DriveApp.getFolderById(activeRootId);
     const subFolders = rootFolder.getFolders();
     const albums = [];
 
@@ -2682,10 +2715,12 @@ function readSavedConfig() {
 }
 
 function writeSavedConfig(cfg) {
+  const prev = readSavedConfig() || {};
   const cleanCfg = {
     hiddenFolderIds: Array.isArray(cfg.hiddenFolderIds) ? cfg.hiddenFolderIds : [],
     customCovers: cfg.customCovers && typeof cfg.customCovers === "object" ? cfg.customCovers : {},
-    customTitle: typeof cfg.customTitle === "string" ? cfg.customTitle : ""
+    customTitle: typeof cfg.customTitle === "string" ? cfg.customTitle : "",
+    rootFolderId: typeof cfg.rootFolderId === "string" && cfg.rootFolderId ? cfg.rootFolderId : (prev.rootFolderId || "")
   };
   const raw = JSON.stringify(cleanCfg);
   const chunkSize = 8000;
@@ -3041,6 +3076,8 @@ function serveThumbnailProxy(fileId, size) {
 
         if (!fromPaste && folderId === lastAutoSyncedFolderId) return;
         lastAutoSyncedFolderId = folderId;
+        state.overrideFolderId = folderId;
+        setStorageItem("galeri_drive_override_folder_id", folderId);
 
         if (state.gasUrl) {
           showToast(`Link folder Drive (${folderId}) terdeteksi, menyinkronkan...`);
@@ -3049,6 +3086,10 @@ function serveThumbnailProxy(fileId, size) {
             forceRefresh: true,
             notifyOnComplete: true,
             customToastOnComplete: `Sinkronisasi selesai! Folder Drive (${folderId}) berhasil disinkronkan.`
+          }).then(() => {
+            if (state.isConnected) {
+              saveRemoteConfig("");
+            }
           });
         } else {
           showToast(`Link folder Drive terdeteksi (${folderId})! Kode script otomatis diperbarui.`);
